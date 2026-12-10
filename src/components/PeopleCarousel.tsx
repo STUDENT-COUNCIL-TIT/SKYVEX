@@ -79,6 +79,7 @@ export function PeopleCarousel() {
           className="people-carousel-arrow"
           id="featured-people-previous"
           aria-label="Previous featured profile"
+          data-magnetic="true"
           onClick={() => scrollCarousel(-1)}
         >
           ←
@@ -88,6 +89,7 @@ export function PeopleCarousel() {
           className="people-carousel-arrow"
           id="featured-people-next"
           aria-label="Next featured profile"
+          data-magnetic="true"
           onClick={() => scrollCarousel(1)}
         >
           →

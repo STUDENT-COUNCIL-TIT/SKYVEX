@@ -74,6 +74,7 @@ export function SmoothScrollManager() {
         if (!journeyInitialized) {
           setupScrollJourney();
         }
+        ScrollTrigger.sort();
         ScrollTrigger.refresh();
       }
     }
@@ -578,7 +579,7 @@ export function SmoothScrollManager() {
 
         // Staggered section & grid reveals
         const headingGroups = gsap.utils.toArray<HTMLElement>(
-          "#main > section:not(.hero-section):not(.figures-bar) .section-heading-stack, #main .prizes-inner .prize-pool-headline"
+          "#main > section:not(.hero-section):not(.figures-bar):not(#judges-and-mentors) .section-heading-stack, #main .prizes-inner .prize-pool-headline"
         );
         headingGroups.forEach((heading) => {
           gsap.from(heading.children, {
@@ -601,7 +602,6 @@ export function SmoothScrollManager() {
           item: string;
           stagger?: number;
         }[] = [
-          { container: ".crew-split", item: ":scope > div", stagger: 0.1 },
           { container: ".tracks-row-top", item: ".track-card", stagger: 0.08 },
           {
             container: ".tracks-row-bottom",

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { AboutMissionSequence } from "@/components/AboutMissionSequence";
+import { CrewManifestSection } from "@/components/CrewManifestSection";
 import { FaqAccordion } from "@/components/FaqAccordion";
 import { HeroStage } from "@/components/HeroStage";
 import { OpeningIntro } from "@/components/OpeningIntro";
 import { OrbitalPlanet } from "@/components/OrbitalPlanet";
 import { PartnerShowcase } from "@/components/PartnerShowcase";
-import { PeopleCarousel } from "@/components/PeopleCarousel";
 import { RegistrationButton } from "@/components/RegistrationButton";
 import { ScheduleTabs } from "@/components/ScheduleTabs";
 import { SessionsAccordion } from "@/components/SessionsAccordion";
@@ -14,7 +14,6 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { VenueCarousel } from "@/components/VenueCarousel";
 import { SKYVEX_DATA } from "@/data/event";
 import { SKYVEX_PARTNERS } from "@/data/partners";
-import { SKYVEX_PEOPLE } from "@/data/people";
 import "@/styles/people.css";
 
 const TRACK_VISUALS = [
@@ -182,7 +181,6 @@ export default function HomePage() {
   );
   const prizePartnerName =
     prizePartner?.name ?? SKYVEX_DATA.officialPrizePartner;
-  const hasFeaturedPeople = SKYVEX_PEOPLE.some((profile) => profile.featured);
 
   const tracks = SKYVEX_DATA.themes.map(([title, description], index) => ({
     indexLabel: String(index + 1).padStart(2, "0"),
@@ -238,66 +236,7 @@ export default function HomePage() {
         <AboutMissionSequence />
 
         {/* 02 / Crew Manifest — Judges & Mentors */}
-        <section
-          id="judges-and-mentors"
-          className="band-surface"
-          aria-labelledby="people-preview-title"
-        >
-          <div className="section-container">
-            <div className="mission-chapter">
-              <span className="beacon-dot" aria-hidden="true" />
-              <p>02 &nbsp; / &nbsp; CREW MANIFEST</p>
-            </div>
-
-            <div className="crew-split">
-              <div className="crew-left">
-                <div className="section-heading-stack">
-                  <p className="section-kicker">JUDGES &amp; MENTORS</p>
-                  <h2 id="people-preview-title" className="display-h2">
-                    Meet our
-                    <br />
-                    judges &amp;
-                    <br />
-                    mentors.
-                  </h2>
-                  <p className="section-intro-copy">
-                    Meet the experienced builders and guides who will help shape
-                    the SKYVEX &rsquo;26 experience.
-                  </p>
-                </div>
-              </div>
-
-              <div className="crew-right">
-                <div
-                  className="crew-helmets-wrap"
-                  data-scroll
-                  data-scroll-speed="0.05"
-                >
-                  <img
-                    className="crew-helmets"
-                    src="/figma/67e07.svg"
-                    alt="Astronaut visor helmets representing judges and mentors"
-                  />
-                </div>
-                <div className="glass-card">
-                  <h3>To be announced</h3>
-                  <p>
-                    Meet the experienced builders and guides who will evaluate
-                    ideas and support teams on campus.
-                  </p>
-                </div>
-                <div className="crew-cta-row">
-                  <Link className="btn-secondary" href="/judges-and-mentors">
-                    View all judges &amp; mentors{" "}
-                    <span aria-hidden="true">&#8599;</span>
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            {hasFeaturedPeople ? <PeopleCarousel /> : null}
-          </div>
-        </section>
+        <CrewManifestSection />
 
         {/* 03 / Orbital Tracks */}
         <section id="themes" className="band-midnight">

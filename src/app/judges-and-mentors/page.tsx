@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
-import { PeopleCard } from "@/components/PeopleCard";
+import { JudgesMentorsExperience } from "@/components/JudgesMentorsExperience";
+import { RegistrationButton } from "@/components/RegistrationButton";
 import { SiteFooter } from "@/components/SiteFooter";
-import { SKYVEX_PEOPLE } from "@/data/people";
 import "@/styles/people.css";
 
 export const metadata: Metadata = {
@@ -12,14 +12,11 @@ export const metadata: Metadata = {
     "Meet the judges and mentors for SKYVEX '26, the National Startup Hackathon at TIT Bhopal.",
 };
 
-export default function JudgesAndMentorsPage() {
-  const judges = SKYVEX_PEOPLE.filter(
-    (profile) => profile.category.toLowerCase() === "judge"
-  );
-  const mentors = SKYVEX_PEOPLE.filter(
-    (profile) => profile.category.toLowerCase() === "mentor"
-  );
+export const viewport: Viewport = {
+  themeColor: "#05060F",
+};
 
+export default function JudgesAndMentorsPage() {
   return (
     <>
       <a className="skip-link" href="#main">
@@ -28,72 +25,35 @@ export default function JudgesAndMentorsPage() {
 
       <header className="site-header people-directory-header">
         <div className="site-header-inner">
-          <BrandLogo href="/" />
-          <Link className="people-back-link" href="/">
-            Back to event <span aria-hidden="true">&#8599;</span>
-          </Link>
+          <div className="brand-divider-wrap">
+            <BrandLogo href="/" />
+            <span className="header-vertical-rule" aria-hidden="true" />
+          </div>
+
+          <nav className="main-nav" aria-label="Crew manifest navigation">
+            <Link href="/#about">About</Link>
+            <Link href="/#themes">Tracks</Link>
+            <a href="#judges-panel">Judges</a>
+            <a href="#mentors-panel">Mentors</a>
+            <a href="#evaluation-matrix">Evaluation</a>
+            <Link href="/core-team">Core Team</Link>
+            <Link href="/partners">Partners</Link>
+          </nav>
+
+          <div className="header-actions" data-registration-slot>
+            <Link
+              className="people-back-link"
+              href="/#judges-and-mentors"
+              data-magnetic="true"
+            >
+              &#8592; Event
+            </Link>
+            <RegistrationButton label={"REGISTER NOW \u2197"} />
+          </div>
         </div>
       </header>
 
-      <main id="main">
-        <section
-          className="people-roster-section people-judges-section"
-          aria-labelledby="judges-title"
-        >
-          <div className="people-roster-heading">
-            <p className="eyebrow">
-              <span></span> SKYVEX &apos;26 · Evaluation panel
-            </p>
-            <h1 id="judges-title">
-              Our <em>Judges</em>
-            </h1>
-            <p className="people-roster-intro">
-              Meet the experts who will evaluate ideas and help recognize
-              promising solutions.
-            </p>
-          </div>
-          <div className="people-grid" id="judges-grid">
-            {judges.length ? (
-              judges.map((profile) => (
-                <PeopleCard
-                  key={`${profile.name}-${profile.category}`}
-                  profile={profile}
-                  includeBio={false}
-                />
-              ))
-            ) : (
-              <p className="people-roster-announcement">To be announced</p>
-            )}
-          </div>
-        </section>
-
-        <section
-          className="people-roster-section"
-          aria-labelledby="mentors-title"
-        >
-          <div className="people-roster-heading">
-            <p className="section-kicker">02 / Builders &amp; guides</p>
-            <h2 id="mentors-title">Our Mentors</h2>
-            <p className="people-roster-intro">
-              Meet the builders and guides who will share practical guidance
-              with participating teams.
-            </p>
-          </div>
-          <div className="people-grid" id="mentors-grid">
-            {mentors.length ? (
-              mentors.map((profile) => (
-                <PeopleCard
-                  key={`${profile.name}-${profile.category}`}
-                  profile={profile}
-                  includeBio
-                />
-              ))
-            ) : (
-              <p className="people-roster-announcement">To be announced</p>
-            )}
-          </div>
-        </section>
-      </main>
+      <JudgesMentorsExperience />
 
       <SiteFooter brandHref="/#top" />
     </>
