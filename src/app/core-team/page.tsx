@@ -2,7 +2,10 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CoreTeamExperience } from "@/components/CoreTeamExperience";
+import { RegistrationButton } from "@/components/RegistrationButton";
+import { SiteFooter } from "@/components/SiteFooter";
 import "@/styles/core-team.css";
+import "@/styles/people.css";
 
 export const metadata: Metadata = {
   title: "Core Team — SKYVEX '26",
@@ -23,28 +26,31 @@ export default function CoreTeamPage() {
 
       <header className="site-header team-header">
         <div className="site-header-inner">
-          <BrandLogo href="/" />
-          <Link className="team-return" href="/">
-            Back to event <span aria-hidden="true">&#8599;</span>
-          </Link>
+          <div className="brand-divider-wrap">
+            <BrandLogo href="/" />
+            <span className="header-vertical-rule" aria-hidden="true" />
+          </div>
+
+          <nav className="main-nav" aria-label="Core team navigation">
+            <Link href="/#about">About</Link>
+            <Link href="/judges-and-mentors">Judges &amp; Mentors</Link>
+            <Link href="/#themes">Tracks</Link>
+            <Link href="/#timeline">Timeline</Link>
+            <Link href="/partners">Partners</Link>
+          </nav>
+
+          <div className="header-actions" data-registration-slot>
+            <Link className="people-back-link" href="/" data-magnetic="true">
+              &#8592; Event
+            </Link>
+            <RegistrationButton label={"REGISTER NOW \u2197"} />
+          </div>
         </div>
       </header>
 
       <CoreTeamExperience />
 
-      <footer className="team-footer">
-        <Link className="team-footer-brand" href="/">
-          SKYVEX &apos;26
-        </Link>
-        <p>
-          Organized by the Student Council,
-          <br />
-          Technocrats Institute of Technology, Bhopal
-        </p>
-        <a href="mailto:Studentcouncil@technocratsgroup.edu.in">
-          Contact the Student Council
-        </a>
-      </footer>
+      <SiteFooter brandHref="/#top" />
     </>
   );
 }

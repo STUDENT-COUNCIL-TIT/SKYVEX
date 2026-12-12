@@ -1,0 +1,727 @@
+/* ============================================================
+   03 / ORBITAL TRACKS — Planetary Observatory & Bento Grid
+   ============================================================ */
+
+.orbital-tracks-section {
+  position: relative;
+  overflow-x: clip;
+  background:
+    radial-gradient(circle at 22% 24%, rgba(47, 123, 255, 0.18), transparent 48%),
+    radial-gradient(circle at 82% 62%, rgba(91, 60, 255, 0.16), transparent 50%),
+    radial-gradient(circle at 52% 92%, rgba(255, 138, 61, 0.1), transparent 45%),
+    var(--color-midnight);
+  border-bottom: 1px solid rgba(49, 61, 116, 0.45);
+}
+
+.tracks-starfield {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.tracks-blueprint-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(49, 61, 116, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(49, 61, 116, 0.2) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse at 36% 42%, #000 0%, transparent 78%);
+}
+
+.tracks-section-container {
+  position: relative;
+  z-index: 2;
+  gap: 34px;
+}
+
+.tracks-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.tracks-topbar .mission-chapter {
+  width: auto;
+}
+
+.tracks-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 123, 255, 0.45);
+  background: rgba(11, 16, 48, 0.78);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.9px;
+  color: var(--color-mist);
+  text-transform: uppercase;
+}
+
+.tracks-status-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-blue);
+  box-shadow: 0 0 12px var(--color-blue);
+  animation: crew-beacon-pulse 2.2s ease-in-out infinite;
+}
+
+.tracks-heading-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.tracks-headline {
+  font-size: clamp(2.65rem, 5.6vw, 84px);
+  line-height: 1.03;
+  letter-spacing: -0.055em;
+}
+
+.tracks-intro-copy {
+  max-width: 660px;
+}
+
+/* Interactive Three.js Exoplanet Observatory + Inspector */
+.tracks-observatory {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.08fr);
+  gap: 24px;
+  align-items: stretch;
+  padding: 20px;
+  border-radius: 30px;
+  border: 1px solid rgba(49, 61, 116, 0.8);
+  background:
+    radial-gradient(circle at 26% 50%, rgba(47, 123, 255, 0.14), transparent 56%),
+    linear-gradient(155deg, rgba(14, 21, 60, 0.86), rgba(5, 6, 15, 0.94));
+  box-shadow:
+    inset 0 1px 0 rgba(208, 218, 255, 0.08),
+    0 24px 64px rgba(0, 0, 0, 0.42);
+}
+
+.tracks-planet-stage {
+  position: relative;
+  min-height: 360px;
+  border-radius: 22px;
+  border: 1px solid rgba(49, 61, 116, 0.65);
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(18, 25, 69, 0.55) 0%,
+    rgba(5, 6, 15, 0.88) 76%
+  );
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px;
+}
+
+.tracks-planet-hud-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--color-mist);
+  text-transform: uppercase;
+}
+
+.tracks-planet-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.tracks-planet-aura {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  filter: blur(12px);
+  transition: background 0.45s ease;
+}
+
+.tracks-planet-canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tracks-planet-fallback {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+}
+
+.tracks-planet-hud-bottom {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tracks-orbit-pips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tracks-orbit-pip {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(49, 61, 116, 0.85);
+  background: rgba(5, 6, 15, 0.8);
+  color: var(--color-mist);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 11px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.tracks-orbit-pip:hover,
+.tracks-orbit-pip:focus-visible,
+.tracks-orbit-pip.is-active {
+  transform: scale(1.08);
+  background: rgba(18, 25, 69, 0.92);
+}
+
+.tracks-orbit-hud-hint {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgba(208, 218, 255, 0.65);
+  text-transform: uppercase;
+}
+
+/* Track Inspector Panel */
+.tracks-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.tracks-selector-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 18px;
+  border: 1px solid rgba(49, 61, 116, 0.8);
+  background: rgba(5, 6, 15, 0.78);
+}
+
+.tracks-rail-btn {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  padding: 9px 12px;
+  color: var(--color-mist);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.tracks-rail-btn:hover,
+.tracks-rail-btn:focus-visible {
+  color: var(--color-paper);
+}
+
+.tracks-rail-btn.is-selected {
+  color: var(--color-ink);
+}
+
+.tracks-rail-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  z-index: 0;
+  box-shadow: 0 0 18px rgba(255, 138, 61, 0.28);
+}
+
+.tracks-rail-btn-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tracks-rail-btn-inner small {
+  font-size: 10px;
+  opacity: 0.78;
+}
+
+.tracks-inspector-panel {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px;
+  border-radius: 22px;
+  border: 1px solid rgba(49, 61, 116, 0.75);
+  background: rgba(11, 16, 48, 0.72);
+  backdrop-filter: blur(10px);
+}
+
+.tracks-inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tracks-inspector-badge-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tracks-inspector-icon {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.tracks-inspector-sector {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tracks-catalogue-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 138, 61, 0.42);
+  background: rgba(255, 138, 61, 0.1);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--color-amber);
+  text-transform: uppercase;
+}
+
+.tracks-inspector-panel h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 2.4vw, 2.15rem);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  color: var(--color-paper);
+}
+
+.tracks-inspector-desc {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  line-height: 24px;
+  color: var(--color-mist);
+}
+
+.tracks-pillars-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tracks-pillar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(49, 61, 116, 0.78);
+  background: rgba(5, 6, 15, 0.65);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--color-paper);
+}
+
+.tracks-pillar-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.tracks-inspector-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.tracks-inspector-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.tracks-step-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 5-Card Interactive Bento Grid */
+.track-bento-slot {
+  min-width: 0;
+  height: 100%;
+}
+
+.track-card-holo {
+  height: 100%;
+  border-radius: 30px;
+}
+
+.track-card-holo.track-card--featured {
+  background: linear-gradient(
+    155deg,
+    rgba(22, 34, 92, 0.9),
+    rgba(8, 12, 36, 0.94)
+  );
+}
+
+.track-card-holo .tilted-holo-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 26px;
+}
+
+.track-card-top-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.track-planet-liquid-wrap {
+  flex-shrink: 0;
+}
+
+.track-card-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.track-card-badges .track-marker {
+  width: auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.track-locked-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 138, 61, 0.6);
+  background: rgba(5, 6, 15, 0.8);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.track-locked-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.track-card-holo h3 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 28px;
+  letter-spacing: -0.03em;
+  color: var(--color-paper);
+}
+
+.track-card-holo p {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--color-mist);
+}
+
+.track-card-pillars {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.track-card-pillars span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(49, 61, 116, 0.72);
+  background: rgba(5, 6, 15, 0.55);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--color-mist);
+}
+
+/* Holographic Special Recognitions Deck */
+.recognitions-panel.recognitions-panel--holo {
+  gap: 20px;
+  padding: 28px;
+  border-radius: 28px;
+  background: linear-gradient(
+    160deg,
+    rgba(18, 25, 69, 0.86),
+    rgba(11, 16, 48, 0.92)
+  );
+}
+
+.recognitions-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.recognitions-header h3 {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.recognitions-meta-tag {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(49, 61, 116, 0.8);
+  background: rgba(5, 6, 15, 0.65);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--color-mist);
+  text-transform: uppercase;
+}
+
+.recognitions-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.recognition-holo-card .tilted-holo-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+}
+
+.recognition-code {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.recognition-holo-card strong {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 24px;
+  letter-spacing: -0.025em;
+  color: var(--color-paper);
+}
+
+.recognition-holo-card p {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--color-mist);
+}
+
+.recognitions-footer-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Velocity Telemetry Ribbon */
+.tracks-telemetry-marquee {
+  width: 100%;
+  overflow: hidden;
+  padding: 14px 0 4px;
+  border-top: 1px solid rgba(49, 61, 116, 0.5);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+
+.tracks-telemetry-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.tracks-telemetry-group {
+  display: flex;
+  align-items: center;
+  gap: 44px;
+  padding-right: 44px;
+}
+
+.tracks-marquee-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 44px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--color-mist);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tracks-marquee-sep {
+  color: var(--color-blue);
+  font-size: 12px;
+}
+
+@media (max-width: 1180px) {
+  .tracks-observatory {
+    grid-template-columns: 1fr;
+  }
+
+  .tracks-planet-stage {
+    min-height: 320px;
+  }
+
+  .recognitions-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tracks-row-bottom .track-bento-slot:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 768px) {
+  .tracks-headline {
+    font-size: 40px;
+    line-height: 44px;
+    letter-spacing: -1.8px;
+  }
+
+  .tracks-observatory {
+    padding: 14px;
+    border-radius: 24px;
+    gap: 16px;
+  }
+
+  .tracks-planet-stage {
+    min-height: 270px;
+  }
+
+  .tracks-selector-rail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tracks-rail-btn:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .tracks-inspector-panel {
+    padding: 18px;
+  }
+
+  .track-card-holo {
+    border-radius: 24px;
+  }
+
+  .track-card-holo .tilted-holo-content {
+    padding: 20px;
+  }
+
+  .recognitions-panel.recognitions-panel--holo {
+    padding: 20px;
+    border-radius: 24px;
+  }
+
+  .tracks-row-bottom .track-bento-slot:last-child {
+    grid-column: auto;
+  }
+
+  .recognitions-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tracks-status-pulse {
+    animation: none;
+  }
+
+  .tracks-planet-aura,
+  .tracks-orbit-pip {
+    transition: none;
+  }
+}

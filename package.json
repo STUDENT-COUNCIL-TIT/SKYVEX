@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "framer-motion": "^15.0.2",
     "gsap": "^3.15.1",
     "locomotive-scroll": "^5.1.2",
     "next": "^16.5.1",

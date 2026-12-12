@@ -1,19 +1,55 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { useRef } from "react";
+import { DecryptedText } from "@/components/crew/DecryptedText";
 import { SKYVEX_DATA } from "@/data/event";
 
-type TabId = "arrival" | "build" | "pitch";
+export type ScheduleTabId = "arrival" | "build" | "pitch";
 
-const SCHEDULE_TABS: { id: TabId; label: string; copy: string }[] = [
-  { id: "arrival", label: "Arrival", copy: SKYVEX_DATA.schedule.arrival },
-  { id: "build", label: "Build day", copy: SKYVEX_DATA.schedule.build },
-  { id: "pitch", label: "Demo & pitch day", copy: SKYVEX_DATA.schedule.pitch },
+const SCHEDULE_TABS: {
+  id: ScheduleTabId;
+  code: string;
+  label: string;
+  accent: string;
+  copy: string;
+  tags: readonly string[];
+}[] = [
+  {
+    id: "arrival",
+    code: "DAY 00 // ARRIVAL",
+    label: "Arrival",
+    accent: "#59c9ff",
+    copy: SKYVEX_DATA.schedule.arrival,
+    tags: ["Outstation arrival", "Accommodation check-in", "Informal meetup"],
+  },
+  {
+    id: "build",
+    code: "DAY 01 // 24H SPRINT",
+    label: "Build day",
+    accent: "#ff8a3d",
+    copy: SKYVEX_DATA.schedule.build,
+    tags: ["Inauguration & kickoff", "Shipping clinic", "Mentor round 01 & fireside"],
+  },
+  {
+    id: "pitch",
+    code: "DAY 02 // DEMO & FINALE",
+    label: "Demo & pitch day",
+    accent: "#8b6eff",
+    copy: SKYVEX_DATA.schedule.pitch,
+    tags: ["Deployment 6:00 AM", "Code freeze 10:30 AM", "Expo & Top-10 pitches"],
+  },
 ];
 
-export function ScheduleTabs() {
-  const [activeTab, setActiveTab] = useState<TabId>("build");
+interface ScheduleTabsProps {
+  activeTab: ScheduleTabId;
+  onTabChange: (tab: ScheduleTabId) => void;
+}
+
+export function ScheduleTabs({ activeTab, onTabChange }: ScheduleTabsProps) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const activeTabMeta =
+    SCHEDULE_TABS.find((t) => t.id === activeTab) ?? SCHEDULE_TABS[1];
 
   function handleKeyDown(
     event: React.KeyboardEvent<HTMLButtonElement>,
@@ -33,53 +69,92 @@ export function ScheduleTabs() {
     } else if (event.key === "End") {
       nextIndex = SCHEDULE_TABS.length - 1;
     }
-    setActiveTab(SCHEDULE_TABS[nextIndex].id);
+    onTabChange(SCHEDULE_TABS[nextIndex].id);
     tabRefs.current[nextIndex]?.focus();
   }
 
   return (
-    <div className="schedule-panel">
-      <div
-        className="schedule-tabs"
-        role="tablist"
-        aria-label="On-campus schedule"
-      >
-        {SCHEDULE_TABS.map((tab, index) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              ref={(el) => {
-                tabRefs.current[index] = el;
-              }}
-              id={`tab-${tab.id}`}
-              className="schedule-tab-btn"
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={`panel-${tab.id}`}
-              tabIndex={isActive ? 0 : -1}
-              data-tab={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              onKeyDown={(event) => handleKeyDown(event, index)}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {SCHEDULE_TABS.map((tab) => (
+    <div className="schedule-panel schedule-panel--holo">
+      <LayoutGroup id="schedule-phase-tabs">
         <div
-          key={tab.id}
-          id={`panel-${tab.id}`}
+          className="schedule-tabs"
+          role="tablist"
+          aria-label="On-campus schedule"
+        >
+          {SCHEDULE_TABS.map((tab, index) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
+                id={`tab-${tab.id}`}
+                className={`schedule-tab-btn${isActive ? " is-selected" : ""}`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`panel-${tab.id}`}
+                tabIndex={isActive ? 0 : -1}
+                data-tab={tab.id}
+                data-magnetic="true"
+                onClick={() => onTabChange(tab.id)}
+                onKeyDown={(event) => handleKeyDown(event, index)}
+              >
+                {isActive ? (
+                  <motion.span
+                    layoutId="scheduleTabPill"
+                    className="schedule-tab-pill"
+                    style={{ backgroundColor: tab.accent }}
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  />
+                ) : null}
+                <span className="schedule-tab-label">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </LayoutGroup>
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeTabMeta.id}
+          id={`panel-${activeTabMeta.id}`}
           className="schedule-tab-panel"
           role="tabpanel"
-          aria-labelledby={`tab-${tab.id}`}
-          hidden={activeTab !== tab.id}
+          aria-labelledby={`tab-${activeTabMeta.id}`}
+          initial={{ opacity: 0, y: 10, clipPath: "inset(0 6% 0 0)" }}
+          animate={{ opacity: 1, y: 0, clipPath: "inset(0 0% 0 0)" }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
-          <h3>{tab.label}</h3>
-          <p id={`${tab.id}-copy`}>{tab.copy}</p>
+          <div className="schedule-panel-header">
+            <span
+              className="schedule-phase-code"
+              style={{ color: activeTabMeta.accent }}
+            >
+              <DecryptedText
+                text={activeTabMeta.code}
+                triggerKey={activeTabMeta.id}
+                speedMs={18}
+              />
+            </span>
+          </div>
+
+          <h3>{activeTabMeta.label}</h3>
+          <p id={`${activeTabMeta.id}-copy`}>{activeTabMeta.copy}</p>
+
+          <div className="schedule-phase-tags">
+            {activeTabMeta.tags.map((tag) => (
+              <span
+                key={tag}
+                style={{ borderColor: `${activeTabMeta.accent}44` }}
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+
           <div className="milestone-divider" aria-hidden="true" />
           <p className="schedule-ref-label">ORGANIZER REFERENCE VALUES</p>
           <p className="schedule-ref-values">
@@ -89,8 +164,8 @@ export function ScheduleTabs() {
           <p className="schedule-ref-note">
             Final day; exact revised times await confirmation.
           </p>
-        </div>
-      ))}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

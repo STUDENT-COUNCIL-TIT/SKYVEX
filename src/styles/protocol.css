@@ -1,0 +1,418 @@
+/* ============================================================
+   07 / FLIGHT PROTOCOL — Criteria, Rules & Eligibility
+   ============================================================ */
+
+.protocol-section {
+  position: relative;
+  overflow-x: clip;
+  background:
+    radial-gradient(circle at 24% 26%, rgba(47, 123, 255, 0.14), transparent 48%),
+    radial-gradient(circle at 80% 72%, rgba(255, 138, 61, 0.1), transparent 46%),
+    var(--color-midnight);
+  border-bottom: 1px solid rgba(49, 61, 116, 0.45);
+}
+
+.protocol-starfield {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.protocol-blueprint-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(49, 61, 116, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(49, 61, 116, 0.2) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 0%, transparent 78%);
+}
+
+.protocol-section-container {
+  position: relative;
+  z-index: 2;
+  gap: 34px;
+}
+
+.protocol-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.protocol-topbar .mission-chapter {
+  width: auto;
+}
+
+.protocol-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 123, 255, 0.45);
+  background: rgba(11, 16, 48, 0.78);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.9px;
+  color: var(--color-mist);
+  text-transform: uppercase;
+}
+
+.protocol-status-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-blue);
+  box-shadow: 0 0 12px var(--color-blue);
+  animation: crew-beacon-pulse 2.2s ease-in-out infinite;
+}
+
+.protocol-heading-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.protocol-headline {
+  font-size: clamp(2.55rem, 5.4vw, 80px);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+}
+
+/* 6 Criteria Cards */
+.protocol-criteria-grid {
+  gap: 12px;
+}
+
+.protocol-criteria-slot {
+  min-width: 0;
+  height: 100%;
+}
+
+.protocol-criteria-card {
+  height: 100%;
+  border-radius: 22px;
+}
+
+.protocol-criteria-card .tilted-holo-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+}
+
+.protocol-criteria-num {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--color-amber);
+  text-transform: uppercase;
+}
+
+.protocol-criteria-card strong {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 24px;
+  letter-spacing: -0.025em;
+  color: var(--color-paper);
+}
+
+.protocol-criteria-card p {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--color-mist);
+}
+
+/* Rules Block */
+.protocol-rules-block {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.protocol-rules-split {
+  align-items: flex-start;
+  gap: 36px;
+}
+
+.protocol-rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.protocol-rule-list li.protocol-rule-row {
+  padding: 16px 20px;
+  border: 1px solid rgba(49, 61, 116, 0.65);
+  border-radius: 18px;
+  background: rgba(11, 16, 48, 0.72);
+  gap: 16px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.protocol-rule-list li.protocol-rule-row:hover {
+  border-color: rgba(255, 138, 61, 0.55);
+  background: rgba(18, 25, 69, 0.85);
+}
+
+.protocol-rule-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.protocol-rule-tag {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--color-amber);
+  text-transform: uppercase;
+}
+
+.protocol-vault-wrap {
+  width: 340px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 104px;
+}
+
+.rulebook-card.protocol-vault-card {
+  width: 100%;
+  border-radius: 26px;
+}
+
+.protocol-vault-card .tilted-holo-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.protocol-vault-badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 138, 61, 0.5);
+  background: rgba(255, 138, 61, 0.12);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--color-amber);
+  text-transform: uppercase;
+}
+
+.protocol-vault-card p {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--color-mist);
+}
+
+.protocol-vault-cta {
+  padding-top: 6px;
+}
+
+/* Eligibility Table */
+.protocol-eligibility-table {
+  border: 1px solid rgba(49, 61, 116, 0.85);
+  background: linear-gradient(
+    160deg,
+    rgba(18, 25, 69, 0.85),
+    rgba(5, 6, 15, 0.94)
+  );
+}
+
+.protocol-elig-row {
+  transition: background-color 0.2s ease;
+}
+
+.protocol-elig-row:hover {
+  background: rgba(47, 123, 255, 0.08);
+}
+
+.protocol-elig-idx {
+  display: inline-block;
+  width: 28px;
+  color: var(--color-amber);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+/* Entry Pathway Flight Rail */
+.protocol-pathway-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 22px;
+  border: 1px solid rgba(49, 61, 116, 0.78);
+  background: rgba(11, 16, 48, 0.76);
+}
+
+.protocol-pathway-track {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(49, 61, 116, 0.55);
+  overflow: hidden;
+}
+
+.protocol-pathway-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #ff8a3d, #2f7bff, #8b6eff);
+}
+
+.protocol-entry-pathway {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.protocol-step-node {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(49, 61, 116, 0.65);
+  background: rgba(5, 6, 15, 0.7);
+  color: var(--color-mist);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.protocol-step-node:hover,
+.protocol-step-node.is-active {
+  border-color: var(--color-amber);
+  background: rgba(18, 25, 69, 0.92);
+  color: var(--color-paper);
+}
+
+.protocol-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 138, 61, 0.55);
+  color: var(--color-amber);
+  font-size: 10.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.protocol-step-label {
+  font-size: 12.5px;
+  line-height: 17px;
+  font-weight: 600;
+}
+
+/* Marquee */
+.protocol-telemetry-marquee {
+  width: 100%;
+  overflow: hidden;
+  padding: 14px 0 4px;
+  border-top: 1px solid rgba(49, 61, 116, 0.5);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+
+.protocol-telemetry-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.protocol-telemetry-group {
+  display: flex;
+  align-items: center;
+  gap: 44px;
+  padding-right: 44px;
+}
+
+.protocol-marquee-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 44px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--color-mist);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.protocol-marquee-sep {
+  color: var(--color-blue);
+  font-size: 12px;
+}
+
+@media (max-width: 1180px) {
+  .protocol-vault-wrap {
+    width: 100%;
+    position: static;
+  }
+
+  .protocol-entry-pathway {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .protocol-step-node:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 768px) {
+  .protocol-headline {
+    font-size: 40px;
+    line-height: 44px;
+    letter-spacing: -1.8px;
+  }
+
+  .protocol-criteria-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .protocol-entry-pathway {
+    grid-template-columns: 1fr;
+  }
+
+  .protocol-step-node:last-child {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .protocol-status-pulse {
+    animation: none;
+  }
+
+  .protocol-rule-list li.protocol-rule-row,
+  .protocol-elig-row,
+  .protocol-step-node {
+    transition: none;
+  }
+}

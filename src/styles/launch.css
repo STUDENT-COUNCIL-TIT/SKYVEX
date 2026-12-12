@@ -1,0 +1,612 @@
+/* ============================================================
+   04 / LAUNCH WINDOW — Mission Countdown, Trajectory & Gates
+   ============================================================ */
+
+.launch-window-section {
+  position: relative;
+  overflow-x: clip;
+  background:
+    radial-gradient(circle at 76% 24%, rgba(255, 138, 61, 0.14), transparent 46%),
+    radial-gradient(circle at 18% 72%, rgba(47, 123, 255, 0.16), transparent 48%),
+    radial-gradient(circle at 50% 96%, rgba(91, 60, 255, 0.14), transparent 48%),
+    var(--color-surface);
+  border-top: 1px solid rgba(49, 61, 116, 0.45);
+  border-bottom: 1px solid rgba(49, 61, 116, 0.45);
+}
+
+.launch-starfield {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.launch-blueprint-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(49, 61, 116, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(49, 61, 116, 0.22) 1px, transparent 1px);
+  background-size: 68px 68px;
+  mask-image: radial-gradient(ellipse at 68% 40%, #000 0%, transparent 78%);
+}
+
+.launch-section-container {
+  position: relative;
+  z-index: 2;
+  gap: 32px;
+}
+
+.launch-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.launch-topbar .mission-chapter {
+  width: auto;
+}
+
+.launch-countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 138, 61, 0.48);
+  background: rgba(5, 6, 15, 0.8);
+  backdrop-filter: blur(10px);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 11.5px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  color: var(--color-amber);
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  box-shadow: 0 0 24px rgba(255, 138, 61, 0.18);
+}
+
+.launch-countdown-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-amber);
+  box-shadow: 0 0 12px var(--color-amber);
+  animation: crew-beacon-pulse 1.8s ease-in-out infinite;
+}
+
+/* Hero Observatory Grid */
+.launch-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(320px, 0.98fr);
+  gap: clamp(24px, 3.8vw, 48px);
+  align-items: stretch;
+  width: 100%;
+}
+
+.launch-copy-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.launch-headline {
+  font-size: clamp(2.65rem, 5.4vw, 82px);
+  line-height: 1.03;
+  letter-spacing: -0.055em;
+}
+
+.launch-telemetry-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 138, 61, 0.92);
+}
+
+.launch-telemetry-code {
+  color: var(--color-mist);
+  letter-spacing: 0.1em;
+}
+
+/* Interactive Gate Inspector Card */
+.launch-gate-inspector {
+  margin-top: 4px;
+  flex: 1 1 auto;
+  display: flex;
+}
+
+.launch-gate-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 22px 24px;
+  border-radius: 24px;
+  border: 1px solid rgba(49, 61, 116, 0.85);
+  background: linear-gradient(
+    155deg,
+    rgba(18, 25, 69, 0.88),
+    rgba(5, 6, 15, 0.92)
+  );
+  backdrop-filter: blur(12px);
+}
+
+.launch-gate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.launch-gate-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 138, 61, 0.45);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.launch-gate-deliverable {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--color-mist);
+  text-transform: uppercase;
+}
+
+.launch-gate-date {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  color: var(--color-paper);
+}
+
+.launch-gate-card h3 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 24px;
+  letter-spacing: -0.02em;
+  color: var(--color-amber);
+}
+
+.launch-gate-detail {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  line-height: 22px;
+  color: var(--color-mist);
+}
+
+.launch-gate-checklist {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.launch-gate-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--color-paper);
+}
+
+.launch-check-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.launch-gate-actions {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.launch-gate-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.launch-step-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Right Column: 3D Rocket Trajectory Canvas Stage */
+.launch-stage-col {
+  min-width: 0;
+  display: flex;
+}
+
+.launch-stage-frame {
+  position: relative;
+  width: 100%;
+  min-height: 410px;
+  padding: 16px;
+  border-radius: 30px;
+  border: 1px solid rgba(49, 61, 116, 0.82);
+  background:
+    radial-gradient(circle at 55% 45%, rgba(47, 123, 255, 0.16), transparent 62%),
+    linear-gradient(165deg, rgba(12, 18, 52, 0.84), rgba(5, 6, 15, 0.94));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow:
+    inset 0 1px 0 rgba(208, 218, 255, 0.08),
+    0 24px 64px rgba(0, 0, 0, 0.42);
+}
+
+.launch-stage-hud-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(49, 61, 116, 0.45);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--color-mist);
+  text-transform: uppercase;
+}
+
+.launch-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.launch-canvas-aura {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  filter: blur(12px);
+  transition: background 0.45s ease;
+}
+
+.launch-canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.launch-canvas-fallback {
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 138, 61, 0.5);
+  background: radial-gradient(
+    circle,
+    rgba(255, 138, 61, 0.2),
+    rgba(5, 6, 15, 0.85)
+  );
+}
+
+.launch-stage-hud-bottom {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.launch-gate-pips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.launch-gate-pip {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(49, 61, 116, 0.85);
+  background: rgba(5, 6, 15, 0.82);
+  color: var(--color-mist);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 11px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.launch-gate-pip:hover,
+.launch-gate-pip:focus-visible,
+.launch-gate-pip.is-active {
+  transform: scale(1.08);
+  background: rgba(18, 25, 69, 0.94);
+}
+
+.launch-stage-hint {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgba(208, 218, 255, 0.72);
+  text-transform: uppercase;
+}
+
+/* Interactive SVG Trajectory Rail */
+.launch-trajectory-rail {
+  width: 100%;
+  overflow: hidden;
+  padding: 6px 0 0;
+}
+
+.launch-trajectory-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.launch-svg-station {
+  cursor: pointer;
+}
+
+.launch-svg-station circle {
+  transition: r 0.25s ease, stroke-width 0.25s ease;
+}
+
+/* 4 Milestone Holo Cards */
+.launch-milestone-rail {
+  gap: 16px;
+}
+
+.launch-milestone-slot {
+  min-width: 0;
+  height: 100%;
+}
+
+.launch-milestone-card {
+  height: 100%;
+  border-radius: 24px;
+}
+
+.launch-milestone-card .tilted-holo-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+}
+
+.launch-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.launch-active-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 138, 61, 0.6);
+  background: rgba(5, 6, 15, 0.85);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.launch-active-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.launch-liquid-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(49, 61, 116, 0.78);
+  background: rgba(5, 6, 15, 0.6);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--color-mist);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.launch-milestone-card .milestone-date {
+  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+  line-height: 1.18;
+  letter-spacing: -0.03em;
+  transition: color 0.25s ease;
+}
+
+.launch-milestone-card .milestone-title {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: -0.02em;
+}
+
+.launch-milestone-card .milestone-detail {
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.launch-card-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(49, 61, 116, 0.55);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--color-mist);
+}
+
+/* Footnote & Velocity Marquee */
+.launch-footnote-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.launch-ist-badge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(49, 61, 116, 0.75);
+  background: rgba(5, 6, 15, 0.65);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--color-mist);
+  text-transform: uppercase;
+}
+
+.launch-telemetry-marquee {
+  width: 100%;
+  overflow: hidden;
+  padding: 14px 0 4px;
+  border-top: 1px solid rgba(49, 61, 116, 0.5);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+
+.launch-telemetry-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.launch-telemetry-group {
+  display: flex;
+  align-items: center;
+  gap: 44px;
+  padding-right: 44px;
+}
+
+.launch-marquee-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 44px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--color-mist);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.launch-marquee-sep {
+  color: var(--color-amber);
+  font-size: 12px;
+}
+
+@media (max-width: 1180px) {
+  .launch-hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .launch-stage-frame {
+    min-height: 350px;
+  }
+}
+
+@media (max-width: 768px) {
+  .launch-headline {
+    font-size: 40px;
+    line-height: 44px;
+    letter-spacing: -1.8px;
+  }
+
+  .launch-countdown-pill {
+    font-size: 10.5px;
+    padding: 7px 12px;
+  }
+
+  .launch-gate-card {
+    padding: 18px;
+    border-radius: 22px;
+  }
+
+  .launch-stage-frame {
+    min-height: 290px;
+    border-radius: 24px;
+  }
+
+  .launch-trajectory-rail {
+    display: none;
+  }
+
+  .launch-milestone-card .tilted-holo-content {
+    padding: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-countdown-pulse {
+    animation: none;
+  }
+
+  .launch-canvas-aura,
+  .launch-gate-pip,
+  .launch-svg-station circle {
+    transition: none;
+  }
+}

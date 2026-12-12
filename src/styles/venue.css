@@ -1,0 +1,243 @@
+/* ============================================================
+   10 / LANDING SITE — Light Blueprint Venue & Facilities
+   ============================================================ */
+
+.venue-landing-section {
+  position: relative;
+  overflow-x: clip;
+  background:
+    radial-gradient(circle at 82% 24%, rgba(47, 123, 255, 0.08), transparent 46%),
+    radial-gradient(circle at 14% 78%, rgba(255, 138, 61, 0.06), transparent 44%),
+    var(--color-paper);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.venue-blueprint-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(56, 80, 131, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 80, 131, 0.08) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at 50% 42%, #000 0%, transparent 78%);
+}
+
+.venue-section-container {
+  position: relative;
+  z-index: 2;
+  gap: 32px;
+}
+
+.venue-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.venue-topbar .mission-chapter {
+  width: auto;
+}
+
+.venue-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-rule);
+  background: #ffffff;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.9px;
+  color: var(--color-slate);
+  text-transform: uppercase;
+}
+
+.venue-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-blue);
+  box-shadow: 0 0 10px rgba(47, 123, 255, 0.45);
+}
+
+.venue-heading-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.venue-headline {
+  font-size: clamp(2.6rem, 5.6vw, 84px);
+  line-height: 1.03;
+  letter-spacing: -0.055em;
+}
+
+.venue-headline .crew-word-wrap--accent {
+  color: var(--color-blue);
+  text-shadow: none;
+}
+
+/* Light Variant Holo Cards */
+.venue-image-window--holo {
+  height: 236px;
+  border-radius: 24px;
+  box-shadow: 0 16px 40px rgba(17, 22, 51, 0.08);
+}
+
+.venue-slide-chip {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 3;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(5, 6, 15, 0.78);
+  backdrop-filter: blur(8px);
+  color: var(--color-paper);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.campus-locator--light.tilted-holo-card,
+.facility-card--light.tilted-holo-card {
+  background: #ffffff;
+  border-color: var(--color-rule);
+  backdrop-filter: none;
+}
+
+.campus-locator--light.tilted-holo-card:hover,
+.facility-card--light.tilted-holo-card:hover {
+  border-color: var(--holo-accent, #2f7bff);
+  box-shadow: 0 16px 38px rgba(17, 22, 51, 0.09);
+}
+
+.campus-locator--light .tilted-holo-spotlight,
+.facility-card--light .tilted-holo-spotlight {
+  background: radial-gradient(
+    220px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--holo-accent, #2f7bff) 14%, transparent),
+    transparent 70%
+  );
+}
+
+.campus-locator--light .tilted-holo-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.venue-facility-slot {
+  min-width: 0;
+  height: 100%;
+}
+
+.facility-card--light {
+  height: 100%;
+  padding: 0;
+  border-radius: 22px;
+}
+
+.facility-card--light .tilted-holo-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+}
+
+.facility-code {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 10.5px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.venue-coord-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.venue-core-team-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-paper) !important;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11.5px !important;
+  letter-spacing: 0.05em;
+  text-decoration: none !important;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.venue-core-team-pill:hover,
+.venue-core-team-pill:focus-visible {
+  background: var(--color-amber);
+  color: var(--color-ink) !important;
+}
+
+.venue-telemetry-marquee {
+  width: 100%;
+  overflow: hidden;
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--color-rule);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+
+.venue-telemetry-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.venue-telemetry-group {
+  display: flex;
+  align-items: center;
+  gap: 44px;
+  padding-right: 44px;
+}
+
+.venue-marquee-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 44px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--color-slate);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.venue-marquee-sep {
+  color: var(--color-blue);
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .venue-headline {
+    font-size: 40px;
+    line-height: 44px;
+    letter-spacing: -1.8px;
+  }
+
+  .venue-image-window--holo {
+    height: 196px;
+  }
+}
