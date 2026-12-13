@@ -604,6 +604,22 @@
 }
 
 /* Velocity Telemetry Ribbon */
+.tracks-recognitions-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 18px 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(49, 61, 116, 0.56);
+  background: rgba(11, 16, 48, 0.72);
+}
+
+.tracks-recognitions-cta .recognitions-note {
+  max-width: 640px;
+}
+
 .tracks-telemetry-marquee {
   width: 100%;
   overflow: hidden;

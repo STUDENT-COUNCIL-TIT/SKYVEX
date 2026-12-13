@@ -331,7 +331,7 @@ export function HeroStage({ prizePartnerName }: HeroStageProps) {
             <div className="hero-eyebrow-wrap">
               <span className="hero-eyebrow-rule" aria-hidden="true" />
               <p className="launch-eyebrow">
-                {`FLIGHT 26   /   EARTH DEPARTURE   /   BHOPAL, INDIA`}
+                {`FLIGHT 26   /   BHOPAL, INDIA`}
               </p>
             </div>
 

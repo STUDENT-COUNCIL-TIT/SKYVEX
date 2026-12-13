@@ -35,7 +35,8 @@ export default function PartnersPage() {
             <Link href="/#about">About</Link>
             <Link href="/judges-and-mentors">Judges &amp; Mentors</Link>
             <Link href="/#themes">Tracks</Link>
-            <Link href="/#prizes">Prizes</Link>
+            <Link href="/guidelines">Rules</Link>
+            <Link href="/faq">FAQ</Link>
             <Link href="/core-team">Core Team</Link>
           </nav>
 

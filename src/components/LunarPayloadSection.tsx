@@ -78,6 +78,7 @@ export function LunarPayloadSection({
   const backdropRef = useRef<HTMLImageElement>(null);
 
   const [activeTierIdx, setActiveTierIdx] = useState(1);
+  const [prizeAmountText, setPrizeAmountText] = useState(SKYVEX_DATA.prizePool);
 
   const activeTier = PODIUM_SPECS[activeTierIdx] ?? PODIUM_SPECS[1];
 
@@ -94,6 +95,7 @@ export function LunarPayloadSection({
     gsap.registerPlugin(ScrollTrigger);
 
     let ctx: gsap.Context | null = null;
+    let prizeTween: gsap.core.Tween | null = null;
     const cancelIntro = onIntroReady(() => {
       ctx = gsap.context(() => {
         if (backdropRef.current) {
@@ -143,23 +145,26 @@ export function LunarPayloadSection({
 
         const amountEl = amountRef.current;
         if (amountEl) {
-          const counter = { value: 0 };
-          gsap.to(counter, {
-            value: 100000,
-            duration: 1.45,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: amountEl,
-              start: "top 88%",
-              once: true,
-              refreshPriority: -7,
-            },
-            onUpdate: () => {
-              const val = Math.round(counter.value);
-              amountEl.textContent = `₹${val.toLocaleString("en-IN")}`;
-            },
-            onComplete: () => {
-              amountEl.textContent = SKYVEX_DATA.prizePool;
+          ScrollTrigger.create({
+            trigger: amountEl,
+            start: "top 88%",
+            once: true,
+            refreshPriority: -7,
+            onEnter: () => {
+              const counter = { value: 0 };
+              prizeTween?.kill();
+              prizeTween = gsap.to(counter, {
+                value: 100000,
+                duration: 1.35,
+                ease: "power3.out",
+                onUpdate: () => {
+                  const val = Math.round(counter.value);
+                  setPrizeAmountText(`₹${val.toLocaleString("en-IN")}`);
+                },
+                onComplete: () => {
+                  setPrizeAmountText(SKYVEX_DATA.prizePool);
+                },
+              });
             },
           });
         }
@@ -182,6 +187,7 @@ export function LunarPayloadSection({
     });
 
     return () => {
+      prizeTween?.kill();
       cancelIntro();
       ctx?.revert();
     };
@@ -232,7 +238,7 @@ export function LunarPayloadSection({
               id="rewards-title"
               className="prize-pool-amount"
             >
-              {SKYVEX_DATA.prizePool}
+              {prizeAmountText}
             </p>
             <p
               className="prize-pool-sub prizes-sub-headline"

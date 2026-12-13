@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { RegistrationButton } from "@/components/RegistrationButton";
@@ -36,7 +37,7 @@ const NAV_LINKS = [
     previewLabel: "06 / ON CAMPUS",
   },
   {
-    href: "#guidelines",
+    href: "/guidelines",
     label: "Rules",
     previewSrc: "/hero/astronaut-preview.webp",
     previewLabel: "07 / FLIGHT PROTOCOL",
@@ -48,7 +49,7 @@ const NAV_LINKS = [
     previewLabel: "09 / GROUND CONTROL",
   },
   {
-    href: "#faq",
+    href: "/faq",
     label: "FAQ",
     previewSrc: "/assets/tit-campus.webp",
     previewLabel: "11 / OPEN CHANNEL",
@@ -108,16 +109,22 @@ export function SiteHeader() {
             }
           }}
         >
-          {NAV_LINKS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              data-preview-src={item.previewSrc}
-              data-preview-label={item.previewLabel}
-            >
-              {item.label}
-            </a>
-          ))}
+          {NAV_LINKS.map((item) =>
+            item.href.startsWith("/") ? (
+              <Link key={item.href} href={item.href}>
+                {item.label}
+              </Link>
+            ) : (
+              <a
+                key={item.href}
+                href={item.href}
+                data-preview-src={item.previewSrc}
+                data-preview-label={item.previewLabel}
+              >
+                {item.label}
+              </a>
+            )
+          )}
           <div className="nav-mobile-register" data-registration-slot>
             <RegistrationButton label={"REGISTER NOW \u2197"} />
           </div>

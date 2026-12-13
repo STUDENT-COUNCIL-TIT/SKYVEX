@@ -209,6 +209,10 @@
   padding: 0 22px 20px 68px;
 }
 
+body.faq-page .faq-open-section {
+  min-height: calc(100svh - 80px);
+}
+
 @media (max-width: 768px) {
   .faq-headline {
     font-size: 40px;

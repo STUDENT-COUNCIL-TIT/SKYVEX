@@ -35,9 +35,9 @@ export default function JudgesAndMentorsPage() {
             <Link href="/#themes">Tracks</Link>
             <a href="#judges-panel">Judges</a>
             <a href="#mentors-panel">Mentors</a>
-            <a href="#evaluation-matrix">Evaluation</a>
+            <Link href="/guidelines">Rules</Link>
+            <Link href="/faq">FAQ</Link>
             <Link href="/core-team">Core Team</Link>
-            <Link href="/partners">Partners</Link>
           </nav>
 
           <div className="header-actions" data-registration-slot>

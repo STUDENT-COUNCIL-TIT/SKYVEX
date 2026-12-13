@@ -2,6 +2,7 @@
 
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { FaqAccordion } from "@/components/FaqAccordion";
 import { DecryptedText } from "@/components/crew/DecryptedText";
@@ -109,13 +110,13 @@ export function OpenChannelSection() {
             <p className="section-kicker venue-kicker">
               <DecryptedText text="09   /   FAQ" speedMs={28} />
             </p>
-            <h2
+            <h1
               id="faq-section-title"
               className="display-h2 display-h2--dark faq-headline"
               aria-label="Questions, answered."
             >
               <SplitDisplayLines lines={FAQ_HEADLINE_LINES} />
-            </h2>
+            </h1>
 
             <TiltedHoloCard
               accent="#2f7bff"
@@ -136,10 +137,10 @@ export function OpenChannelSection() {
 
           <div className="faq-list-col">
             <FaqAccordion />
-            <a className="faq-more" href="#guidelines" data-magnetic="true">
+            <Link className="faq-more" href="/guidelines" data-magnetic="true">
               See full eligibility &amp; rules{" "}
               <span aria-hidden="true">&#8599;</span>
-            </a>
+            </Link>
           </div>
         </div>
       </div>

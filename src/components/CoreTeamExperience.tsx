@@ -1,8 +1,20 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
+import gsap from "gsap";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { SpaceStarfield } from "@/components/SpaceStarfield";
+import { DecryptedText } from "@/components/crew/DecryptedText";
+import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
+import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 import { SKYVEX_TEAM, type TeamMember } from "@/data/team";
+import { prefersReducedMotion } from "@/lib/viewportSignals";
+
+const TEAM_HEADLINE_LINES = [
+  { text: "Meet the" },
+  { text: "Core Team.", accentWord: "Team." },
+] as const;
 
 type Direction = "next" | "previous";
 
@@ -96,8 +108,36 @@ export function CoreTeamExperience() {
   const detailsRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const touchStartXRef = useRef<number | null>(null);
+  const mainRef = useRef<HTMLElement>(null);
 
   const activeMember = teamMembers[activeIndex];
+
+  useEffect(() => {
+    const root = mainRef.current;
+    if (!root) return;
+    if (prefersReducedMotion()) {
+      root.querySelector(".crew-word-wrap--accent")?.classList.add("is-lit");
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      gsap.from(".team-hero-headline .crew-char", {
+        yPercent: 112,
+        opacity: 0,
+        duration: 0.56,
+        stagger: 0.044,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        onComplete: () => {
+          root
+            .querySelector(".team-hero-headline .crew-word-wrap--accent")
+            ?.classList.add("is-lit");
+        },
+      });
+    }, root);
+
+    return () => ctx.revert();
+  }, []);
 
   useEffect(() => {
     if (!animateTransition) return;
@@ -170,27 +210,52 @@ export function CoreTeamExperience() {
     : [];
 
   return (
-    <main id="main">
+    <main ref={mainRef} id="main" className="team-main-stage" tabIndex={-1}>
+      <SpaceStarfield className="team-starfield" />
+
+      <div className="team-command-topbar">
+        <div className="mission-chapter">
+          <span className="beacon-dot" aria-hidden="true" />
+          <p>COMMAND ROSTER &nbsp; / &nbsp; STUDENT COUNCIL TIT</p>
+        </div>
+
+        <div className="team-status-pill">
+          <span className="team-status-dot" aria-hidden="true" />
+          <DecryptedText
+            text={`CORE ORGANIZERS // ${String(teamMembers.length).padStart(2, "0")} ACTIVE`}
+            speedMs={24}
+          />
+        </div>
+      </div>
+
       <section className="team-intro" aria-labelledby="team-title">
         <div className="team-copy">
           <p className="eyebrow">
-            <span></span> SKYVEX &apos;26 · Student organizers
+            <span></span>{" "}
+            <DecryptedText text="SKYVEX '26 · STUDENT ORGANIZERS" speedMs={24} />
           </p>
-          <h1 id="team-title">
-            Meet the
-            <br />
-            <em>Core Team</em>
+          <h1
+            id="team-title"
+            className="team-hero-headline"
+            aria-label="Meet the Core Team."
+          >
+            <SplitDisplayLines lines={TEAM_HEADLINE_LINES} />
           </h1>
           <p className="team-subtitle">
             The student organizers behind SKYVEX &apos;26.
           </p>
           <p className="team-description">
             A team of TIT students bringing ideas, people, and possibilities
-            together.
+            together across Campus Operations, Design, Engineering &amp; Mission Control.
           </p>
-          <Link className="team-main-link" href="/#about">
-            Discover SKYVEX <span aria-hidden="true">→</span>
-          </Link>
+          <div className="team-copy-links">
+            <Link className="team-main-link" href="/#about" data-magnetic="true">
+              Discover SKYVEX <span aria-hidden="true">→</span>
+            </Link>
+            <Link className="team-secondary-link" href="/guidelines" data-magnetic="true">
+              Guidelines &amp; Rules <span aria-hidden="true">↗</span>
+            </Link>
+          </div>
         </div>
 
         <section className="team-stage" aria-label="Core team portraits">
@@ -281,51 +346,80 @@ export function CoreTeamExperience() {
           aria-live="polite"
           hidden={teamMembers.length === 0}
         >
-          <p className="member-role">
-            {activeMember
-              ? activeMember.role
-              : "SKYVEX '26 · Student Council, TIT Bhopal"}
-          </p>
-          <h2 id="member-name">
-            {activeMember ? activeMember.name : "Meet the organizers soon"}
-          </h2>
-          <p className="member-summary" id="member-summary" hidden={!activeMember?.summary}>
-            {activeMember?.summary ?? ""}
-          </p>
-          <button
-            className="read-bio"
-            id="read-bio"
-            type="button"
-            aria-haspopup="dialog"
-            aria-controls="bio-dialog"
-            aria-expanded={bioOpen}
-            hidden={!activeMember?.description}
-            onClick={openBioDialog}
+          <TiltedHoloCard
+            accent="#ff8a3d"
+            maxTilt={5}
+            className="member-dossier-card"
           >
-            Read bio <span aria-hidden="true">→</span>
-          </button>
-          <nav
-            className="member-links"
-            id="member-links"
-            aria-label="Profile links"
-            hidden={profileLinks.length === 0}
-          >
-            {profileLinks.map(([label, url]) => (
-              <a
-                key={label}
-                className="member-link"
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${activeMember.name} — ${label}`}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeMember?.name ?? "empty"}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="member-dossier-inner"
               >
-                <span className="member-link-icon" aria-hidden="true">
-                  <MemberLinkIcon label={label} />
-                </span>
-                <span>{label}</span>
-              </a>
-            ))}
-          </nav>
+                <div className="member-dossier-meta">
+                  <span className="member-dossier-idx">
+                    CREW // {String(activeIndex + 1).padStart(2, "0")} OF{" "}
+                    {String(teamMembers.length || 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <p className="member-role">
+                  {activeMember
+                    ? activeMember.role
+                    : "SKYVEX '26 · Student Council, TIT Bhopal"}
+                </p>
+                <h2 id="member-name">
+                  {activeMember ? activeMember.name : "Meet the organizers soon"}
+                </h2>
+                <p
+                  className="member-summary"
+                  id="member-summary"
+                  hidden={!activeMember?.summary}
+                >
+                  {activeMember?.summary ?? ""}
+                </p>
+                <button
+                  className="read-bio"
+                  id="read-bio"
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-controls="bio-dialog"
+                  aria-expanded={bioOpen}
+                  hidden={!activeMember?.description}
+                  onClick={openBioDialog}
+                  data-magnetic="true"
+                >
+                  Read full bio <span aria-hidden="true">→</span>
+                </button>
+                <nav
+                  className="member-links"
+                  id="member-links"
+                  aria-label="Profile links"
+                  hidden={profileLinks.length === 0}
+                >
+                  {profileLinks.map(([label, url]) => (
+                    <a
+                      key={label}
+                      className="member-link"
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${activeMember.name} — ${label}`}
+                      data-magnetic="true"
+                    >
+                      <span className="member-link-icon" aria-hidden="true">
+                        <MemberLinkIcon label={label} />
+                      </span>
+                      <span>{label}</span>
+                    </a>
+                  ))}
+                </nav>
+              </motion.div>
+            </AnimatePresence>
+          </TiltedHoloCard>
         </aside>
 
         <div
@@ -358,6 +452,70 @@ export function CoreTeamExperience() {
           </button>
         </div>
       </section>
+
+      {teamMembers.length > 0 ? (
+        <section
+          className="team-roster-strip"
+          aria-label="All Core Team organizers"
+        >
+          <div className="team-roster-header">
+            <p className="section-kicker">ALL MISSION ORGANIZERS</p>
+            <span>Select any organizer card to focus their profile above</span>
+          </div>
+
+          <div className="team-roster-grid">
+            {teamMembers.map((member, idx) => {
+              const selected = idx === activeIndex;
+              const accent = idx % 2 === 0 ? "#ff8a3d" : "#2f7bff";
+              return (
+                <TiltedHoloCard
+                  key={member.name}
+                  asButton
+                  active={selected}
+                  accent={accent}
+                  maxTilt={6}
+                  ariaPressed={selected}
+                  ariaLabel={`Focus ${member.name}`}
+                  onClick={() =>
+                    showMember(
+                      idx,
+                      idx > activeIndex ? "next" : "previous"
+                    )
+                  }
+                  dataMagnetic
+                  className="team-roster-card"
+                >
+                  <div className="team-roster-card-top">
+                    {member.photo ? (
+                      <img
+                        src={member.photo}
+                        alt={member.name}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <span className="team-roster-initials">
+                        {getInitials(member.name)}
+                      </span>
+                    )}
+                    <div className="team-roster-card-meta">
+                      <span
+                        className="team-roster-idx"
+                        style={{ color: accent }}
+                      >
+                        {`0${idx + 1} / ORGANIZER`}
+                      </span>
+                      <strong>{member.name}</strong>
+                      <small>{member.role}</small>
+                    </div>
+                  </div>
+                  <p className="team-roster-summary">{member.summary}</p>
+                </TiltedHoloCard>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       <dialog
         ref={dialogRef}

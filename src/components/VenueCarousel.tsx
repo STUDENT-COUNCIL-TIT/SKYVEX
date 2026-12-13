@@ -2,7 +2,6 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 
 const VENUE_SLIDES = [
   {
@@ -85,12 +84,12 @@ export function VenueCarousel() {
   }
 
   return (
-    <div ref={containerRef} className="venue-left">
+    <div ref={containerRef} className="venue-media-column">
       <figure
         className="venue-photo-card"
         aria-label="TIT campus image carousel"
       >
-        <div className="venue-image-window venue-image-window--holo">
+        <div className="venue-image-window venue-image-window--holo venue-image-window--showcase">
           <div className="venue-slides">
             <AnimatePresence mode="wait">
               <motion.img
@@ -152,53 +151,10 @@ export function VenueCarousel() {
         </div>
 
         <figcaption className="venue-caption">
-          <strong>TIT &middot; BHOPAL</strong>
-          <span>On-campus final</span>
+          <strong>TIT &middot; BHOPAL CAMPUS</strong>
+          <span>On-campus 24-hour final</span>
         </figcaption>
       </figure>
-
-      <TiltedHoloCard
-        accent="#2f7bff"
-        maxTilt={5}
-        className="campus-locator campus-locator--light"
-      >
-        <div className="campus-locator-map" aria-hidden="true">
-          <svg viewBox="0 0 440 120" fill="none">
-            <rect width="440" height="120" fill="#eef2ff" />
-            <path
-              d="M0 32 L440 82 M120 0 L195 120 M310 0 L240 120 M0 92 Q220 52 440 44"
-              stroke="#cbd4ef"
-              strokeWidth="2.5"
-            />
-            <circle
-              cx="220"
-              cy="56"
-              r="26"
-              stroke="#2f7bff"
-              strokeOpacity="0.35"
-              strokeDasharray="4 4"
-            />
-            <circle cx="220" cy="56" r="18" fill="#2f7bff" fillOpacity="0.16" />
-            <path
-              d="M220 26C210.059 26 202 34.059 202 44C202 57.5 220 74 220 74C220 74 238 57.5 238 44C238 34.059 229.941 26 220 26Z"
-              fill="#2f7bff"
-            />
-            <circle cx="220" cy="44" r="5.5" fill="#ffffff" />
-          </svg>
-        </div>
-        <a
-          className="campus-map-link"
-          href="https://maps.google.com/?q=Technocrats+Institute+of+Technology+Bhopal+Madhya+Pradesh"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-magnetic="true"
-        >
-          Open campus map <span aria-hidden="true">&#8599;</span>
-        </a>
-        <p className="campus-locator-note">
-          Illustrated locator &middot; not to scale
-        </p>
-      </TiltedHoloCard>
     </div>
   );
 }
