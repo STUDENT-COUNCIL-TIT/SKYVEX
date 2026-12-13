@@ -4,6 +4,10 @@ import { useEffect, useRef } from "react";
 import { RegistrationButton } from "@/components/RegistrationButton";
 import { SpaceStarfield } from "@/components/SpaceStarfield";
 import { SKYVEX_DATA } from "@/data/event";
+import {
+  prefersReducedMotion,
+  subscribeNormalizedPointer,
+} from "@/lib/viewportSignals";
 
 function SplitCharacters({
   text,
@@ -127,17 +131,13 @@ export function HeroStage({ prizePartnerName }: HeroStageProps) {
   const satParallaxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const heroEl = heroRef.current;
     const isFinePointer = window.matchMedia("(pointer: fine)").matches;
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-
-    if (!isFinePointer || reducedMotion) return;
+    const reducedMotion = prefersReducedMotion();
 
     const earthEl = earthParallaxRef.current;
     const astroEl = astroParallaxRef.current;
     const satEl = satParallaxRef.current;
-    if (!earthEl || !astroEl || !satEl) return;
 
     let targetX = 0;
     let targetY = 0;
@@ -147,57 +147,47 @@ export function HeroStage({ prizePartnerName }: HeroStageProps) {
     let isHeroVisible = true;
 
     function scheduleTick() {
-      if (!rafId && isHeroVisible) {
+      if (!rafId && isHeroVisible && isFinePointer && !reducedMotion) {
         rafId = window.requestAnimationFrame(updateParallax);
       }
     }
 
-    function handleMove(event: PointerEvent) {
-      if (event.pointerType !== "mouse" || !isHeroVisible) return;
-      targetX = (event.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-      targetY = (event.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-      scheduleTick();
-    }
-
     function updateParallax() {
       rafId = 0;
-      if (!isHeroVisible) return;
+      if (!isHeroVisible || !earthEl || !astroEl || !satEl) return;
 
       curX += (targetX - curX) * 0.085;
       curY += (targetY - curY) * 0.085;
 
-      if (earthEl) {
-        earthEl.style.transform = `translate3d(${(-curX * 14).toFixed(2)}px, ${(
-          -curY * 10
-        ).toFixed(2)}px, 0) scale(1.04)`;
-      }
-      if (satEl) {
-        satEl.style.transform = `translate3d(${(-curX * 26).toFixed(2)}px, ${(
-          -curY * 18
-        ).toFixed(2)}px, 0) rotateY(${(curX * 8).toFixed(2)}deg) rotateX(${(
-          -curY * 6
-        ).toFixed(2)}deg)`;
-      }
-      if (astroEl) {
-        astroEl.style.transform = `perspective(1200px) translate3d(${(
-          curX * 32
-        ).toFixed(2)}px, ${(curY * 22).toFixed(2)}px, 0) rotateY(${(
-          curX * 6
-        ).toFixed(2)}deg) rotateX(${(-curY * 5).toFixed(2)}deg)`;
-      }
+      earthEl.style.transform = `translate3d(${(-curX * 14).toFixed(2)}px, ${(
+        -curY * 10
+      ).toFixed(2)}px, 0) scale(1.04)`;
+
+      satEl.style.transform = `translate3d(${(-curX * 26).toFixed(2)}px, ${(
+        -curY * 18
+      ).toFixed(2)}px, 0) rotateY(${(curX * 8).toFixed(2)}deg) rotateX(${(
+        -curY * 6
+      ).toFixed(2)}deg)`;
+
+      astroEl.style.transform = `perspective(1200px) translate3d(${(
+        curX * 32
+      ).toFixed(2)}px, ${(curY * 22).toFixed(2)}px, 0) rotateY(${(
+        curX * 6
+      ).toFixed(2)}deg) rotateX(${(-curY * 5).toFixed(2)}deg)`;
 
       if (
-        Math.abs(targetX - curX) > 0.0004 ||
-        Math.abs(targetY - curY) > 0.0004
+        Math.abs(targetX - curX) > 0.0008 ||
+        Math.abs(targetY - curY) > 0.0008
       ) {
         rafId = window.requestAnimationFrame(updateParallax);
       }
     }
 
-    const observer = heroRef.current
+    const observer = heroEl
       ? new IntersectionObserver(
           (entries) => {
             isHeroVisible = Boolean(entries[0]?.isIntersecting);
+            heroEl.classList.toggle("hero-is-offscreen", !isHeroVisible);
             if (!isHeroVisible && rafId) {
               window.cancelAnimationFrame(rafId);
               rafId = 0;
@@ -207,16 +197,24 @@ export function HeroStage({ prizePartnerName }: HeroStageProps) {
         )
       : null;
 
-    if (observer && heroRef.current) {
-      observer.observe(heroRef.current);
+    if (observer && heroEl) {
+      observer.observe(heroEl);
     }
 
-    window.addEventListener("pointermove", handleMove, { passive: true });
+    const unsubscribePointer =
+      isFinePointer && !reducedMotion && earthEl && astroEl && satEl
+        ? subscribeNormalizedPointer((nx, ny) => {
+            if (!isHeroVisible) return;
+            targetX = nx;
+            targetY = ny;
+            scheduleTick();
+          })
+        : () => {};
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       observer?.disconnect();
-      window.removeEventListener("pointermove", handleMove);
+      unsubscribePointer();
     };
   }, []);
 
@@ -228,7 +226,7 @@ export function HeroStage({ prizePartnerName }: HeroStageProps) {
     >
       <div className="hero-pinned-stage">
         {/* Multi-depth starfield background */}
-        <SpaceStarfield className="hero-starfield" />
+        <SpaceStarfield className="hero-starfield" interactive />
 
         {/* Enormous Earth visual layer */}
         <div className="hero-earth-layer" aria-hidden="true">
@@ -266,13 +264,6 @@ export function HeroStage({ prizePartnerName }: HeroStageProps) {
               <stop offset="68%" stopColor="#ff8a3d" stopOpacity="0.95" />
               <stop offset="100%" stopColor="#ff8a3d" stopOpacity="0" />
             </linearGradient>
-            <filter id="orbitalTrailGlow" x="-15%" y="-15%" width="130%" height="130%">
-              <feGaussianBlur stdDeviation="5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
           </defs>
           {/* Secondary upper orbital shimmer behind Earth */}
           <path
@@ -282,17 +273,32 @@ export function HeroStage({ prizePartnerName }: HeroStageProps) {
             strokeWidth="1.25"
             strokeDasharray="6 6"
           />
+          {/* Vector halo strokes replace costly fullscreen SVG feGaussianBlur */}
+          <path
+            d="M1420 265 C1060 395 660 520 248 648"
+            stroke="url(#orbitalTrailGrad)"
+            strokeOpacity="0.22"
+            strokeWidth="10"
+            strokeLinecap="round"
+          />
+          <path
+            d="M1420 265 C1060 395 660 520 248 648"
+            stroke="url(#orbitalTrailGrad)"
+            strokeOpacity="0.42"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
           {/* Primary diagonal glowing laser orbital trail leading toward CTA button */}
           <path
             className="hero-orbital-trail-path"
             d="M1420 265 C1060 395 660 520 248 648"
             stroke="url(#orbitalTrailGrad)"
             strokeWidth="2.4"
-            filter="url(#orbitalTrailGlow)"
             strokeLinecap="round"
           />
           {/* Target anchor flare right near CTA button */}
-          <circle cx="318" cy="624" r="3.5" fill="#ffaa6b" filter="url(#orbitalTrailGlow)" />
+          <circle cx="318" cy="624" r="8" fill="#ff8a3d" fillOpacity="0.28" />
+          <circle cx="318" cy="624" r="3.5" fill="#ffaa6b" />
         </svg>
 
         {/* Orbiting ISS Satellite upper-right */}

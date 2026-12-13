@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SpaceStarfield } from "@/components/SpaceStarfield";
 import { DecryptedText } from "@/components/crew/DecryptedText";
-import { useLiquidVisorFilter } from "@/components/crew/LiquidVisorFilter";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 import { SKYVEX_DATA } from "@/data/event";
@@ -23,9 +22,6 @@ const PARTNERS_DIR_HEADLINE = [
 export function PartnersDirectoryExperience() {
   const mainRef = useRef<HTMLElement>(null);
   const [filterMode, setFilterMode] = useState<"active" | "all">("all");
-  const { filterId, FilterSvg, triggerWave } = useLiquidVisorFilter(
-    "skyvex-partners-dir-ripple"
-  );
 
   const categoriesToRender =
     filterMode === "active"
@@ -46,8 +42,8 @@ export function PartnersDirectoryExperience() {
       gsap.from(".partners-page-hero .crew-char", {
         yPercent: 112,
         opacity: 0,
-        duration: 0.65,
-        stagger: 0.018,
+        duration: 0.56,
+        stagger: 0.048,
         ease: "power3.out",
         clearProps: "transform,opacity",
         onComplete: () => {
@@ -63,8 +59,6 @@ export function PartnersDirectoryExperience() {
 
   return (
     <main ref={mainRef} id="main" className="partners-directory" tabIndex={-1}>
-      {FilterSvg}
-
       <section
         className="partners-page-hero"
         aria-labelledby="partners-page-title"
@@ -114,10 +108,7 @@ export function PartnersDirectoryExperience() {
                       role="tab"
                       aria-selected={selected}
                       className={`crew-mode-tab${selected ? " is-selected" : ""}`}
-                      onClick={() => {
-                        setFilterMode(id);
-                        triggerWave(true);
-                      }}
+                      onClick={() => setFilterMode(id)}
                       data-magnetic="true"
                     >
                       {selected ? (
@@ -192,15 +183,10 @@ export function PartnersDirectoryExperience() {
                             : "#2f7bff"
                         }
                         maxTilt={7}
-                        onMouseEnter={() => triggerWave(true)}
-                        onMouseLeave={() => triggerWave(false)}
                         dataMagnetic
                         className="partner-directory-card"
                       >
-                        <div
-                          className="partner-directory-logo"
-                          style={{ filter: `url(#${filterId})` }}
-                        >
+                        <div className="partner-directory-logo">
                           {partner.logo ? (
                             <img
                               src={partner.logo}

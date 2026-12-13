@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RegistrationButton } from "@/components/RegistrationButton";
 import { SpaceStarfield } from "@/components/SpaceStarfield";
 import { DecryptedText } from "@/components/crew/DecryptedText";
-import { useLiquidVisorFilter } from "@/components/crew/LiquidVisorFilter";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 import { LaunchWindowCanvas } from "@/components/launch/LaunchWindowCanvas";
@@ -15,6 +14,8 @@ import {
   LAUNCH_MARQUEE_ITEMS,
   LAUNCH_MILESTONES,
 } from "@/data/launchWindow";
+import { useScrollMarquee } from "@/lib/useScrollMarquee";
+import { onIntroReady, prefersReducedMotion } from "@/lib/viewportSignals";
 
 const LAUNCH_HEADLINE_LINES = [
   { text: "Dates" },
@@ -58,43 +59,35 @@ export function LaunchWindowSection() {
     "SUBMISSION // 28 DEC 2026"
   );
 
-  const { filterId, FilterSvg, triggerWave } = useLiquidVisorFilter(
-    "skyvex-launch-ripple"
-  );
-
   const activeMilestone =
     LAUNCH_MILESTONES[activeIndex] ?? LAUNCH_MILESTONES[0];
 
-  const handleSelectMilestone = useCallback(
-    (index: number) => {
-      const normalized =
-        (index + LAUNCH_MILESTONES.length) % LAUNCH_MILESTONES.length;
-      setActiveIndex(normalized);
-      triggerWave(true);
-    },
-    [triggerWave]
-  );
+  useScrollMarquee(sectionRef, marqueeTrackRef, 30);
 
-  // Live client-only countdown clock paused when scrolled off-screen
+  const handleSelectMilestone = useCallback((index: number) => {
+    const normalized =
+      (index + LAUNCH_MILESTONES.length) % LAUNCH_MILESTONES.length;
+    setActiveIndex(normalized);
+  }, []);
+
+  // Live client-only countdown clock paused when scrolled off-screen or hidden
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
 
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
+    const reducedMotion = prefersReducedMotion();
     setCountdownLabel(formatCountdown());
     if (reducedMotion) return;
 
     let timerId = 0;
-    let isVisible = true;
+    let isVisible = false;
 
     function tick() {
       setCountdownLabel(formatCountdown());
     }
 
     function startTimer() {
-      if (!timerId && isVisible) {
+      if (!timerId && isVisible && !document.hidden) {
         tick();
         timerId = window.setInterval(tick, 1000);
       }
@@ -110,23 +103,30 @@ export function LaunchWindowSection() {
     const observer = new IntersectionObserver(
       (entries) => {
         isVisible = Boolean(entries[0]?.isIntersecting);
-        if (isVisible) startTimer();
+        if (isVisible && !document.hidden) startTimer();
         else stopTimer();
       },
       { rootMargin: "120px" }
     );
     observer.observe(section);
 
+    function handleVisibility() {
+      if (document.hidden || !isVisible) stopTimer();
+      else startTimer();
+    }
+    document.addEventListener("visibilitychange", handleVisibility);
+
     return () => {
       stopTimer();
       observer.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       section
         .querySelector(".crew-word-wrap--accent")
         ?.classList.add("is-lit");
@@ -135,118 +135,89 @@ export function LaunchWindowSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      const headline = section.querySelector<HTMLElement>(".launch-headline");
-      if (headline) {
-        gsap.from(headline.querySelectorAll(".crew-char"), {
-          yPercent: 112,
+    let ctx: gsap.Context | null = null;
+    const cancelIntro = onIntroReady(() => {
+      ctx = gsap.context(() => {
+        const headline = section.querySelector<HTMLElement>(".launch-headline");
+        if (headline) {
+          gsap.from(headline.querySelectorAll(".crew-char"), {
+            yPercent: 112,
+            opacity: 0,
+            duration: 0.56,
+            stagger: 0.048,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: headline,
+              start: "top 88%",
+              once: true,
+              refreshPriority: -3,
+              onEnter: () => {
+                headline
+                  .querySelector(".crew-word-wrap--accent")
+                  ?.classList.add("is-lit");
+              },
+            },
+          });
+        }
+
+        gsap.from(".launch-reveal-item", {
+          y: 26,
           opacity: 0,
-          duration: 0.62,
-          stagger: 0.016,
+          duration: 0.68,
+          stagger: 0.08,
           ease: "power3.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
-            trigger: headline,
-            start: "top 88%",
+            trigger: section,
+            start: "top 82%",
             once: true,
             refreshPriority: -3,
-            invalidateOnRefresh: true,
-            onEnter: () => {
-              headline
-                .querySelector(".crew-word-wrap--accent")
-                ?.classList.add("is-lit");
-            },
           },
         });
-      }
 
-      gsap.from(".launch-reveal-item", {
-        y: 26,
-        opacity: 0,
-        duration: 0.68,
-        stagger: 0.08,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: section,
-          start: "top 82%",
-          once: true,
-          refreshPriority: -3,
-          invalidateOnRefresh: true,
-        },
-      });
+        const activeArc = svgActivePathRef.current;
+        if (activeArc && typeof activeArc.getTotalLength === "function") {
+          const len = Math.max(200, activeArc.getTotalLength());
+          gsap.fromTo(
+            activeArc,
+            { strokeDasharray: len, strokeDashoffset: len * 0.85 },
+            {
+              strokeDashoffset: 0,
+              ease: "none",
+              scrollTrigger: {
+                trigger: ".launch-trajectory-rail",
+                start: "top 88%",
+                end: "top 34%",
+                scrub: 0.9,
+                refreshPriority: -3,
+                invalidateOnRefresh: true,
+              },
+            }
+          );
+        }
 
-      const activeArc = svgActivePathRef.current;
-      if (activeArc && typeof activeArc.getTotalLength === "function") {
-        const len = Math.max(200, activeArc.getTotalLength());
-        gsap.fromTo(
-          activeArc,
-          { strokeDasharray: len, strokeDashoffset: len * 0.85 },
-          {
-            strokeDashoffset: 0,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".launch-trajectory-rail",
-              start: "top 88%",
-              end: "top 34%",
-              scrub: 0.9,
-              refreshPriority: -3,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
-      }
-
-      gsap.from(".launch-milestone-slot", {
-        y: 30,
-        opacity: 0,
-        scale: 0.96,
-        duration: 0.66,
-        stagger: 0.09,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: "#timeline-list",
-          start: "top 86%",
-          once: true,
-          refreshPriority: -3,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      const marqueeEl = marqueeTrackRef.current;
-      if (marqueeEl) {
-        const marqueeTween = gsap.to(marqueeEl, {
-          xPercent: -50,
-          duration: 30,
-          ease: "none",
-          repeat: -1,
-        });
-
-        ScrollTrigger.create({
-          trigger: section,
-          start: "top bottom",
-          end: "bottom top",
-          refreshPriority: -3,
-          onUpdate: (self) => {
-            const vel = Math.abs(self.getVelocity());
-            const boost = Math.min(3.5, 1 + vel / 750);
-            gsap.to(marqueeTween, {
-              timeScale: boost,
-              duration: 0.35,
-              overwrite: true,
-            });
+        gsap.from(".launch-milestone-slot", {
+          y: 30,
+          opacity: 0,
+          scale: 0.96,
+          duration: 0.66,
+          stagger: 0.09,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: "#timeline-list",
+            start: "top 86%",
+            once: true,
+            refreshPriority: -3,
           },
-          onLeave: () => marqueeTween.pause(),
-          onLeaveBack: () => marqueeTween.pause(),
-          onEnter: () => marqueeTween.resume(),
-          onEnterBack: () => marqueeTween.resume(),
         });
-      }
-    }, section);
+      }, section);
+    });
 
     return () => {
-      ctx.revert();
+      cancelIntro();
+      ctx?.revert();
     };
   }, []);
 
@@ -257,7 +228,6 @@ export function LaunchWindowSection() {
       className="band-surface launch-window-section"
       aria-labelledby="launch-window-title"
     >
-      {FilterSvg}
 
       <SpaceStarfield className="launch-starfield" />
       <div className="launch-blueprint-grid" aria-hidden="true" />
@@ -311,10 +281,10 @@ export function LaunchWindowSection() {
                 <motion.div
                   key={activeMilestone.id}
                   className="launch-gate-card"
-                  initial={{ opacity: 0, y: 10, clipPath: "inset(0 8% 0 0)" }}
-                  animate={{ opacity: 1, y: 0, clipPath: "inset(0 0% 0 0)" }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <div className="launch-gate-head">
                     <span
@@ -548,11 +518,6 @@ export function LaunchWindowSection() {
                     ariaPressed={isSelected}
                     ariaLabel={`${item.indexLabel} ${item.milestone} — ${item.date}`}
                     onClick={() => handleSelectMilestone(idx)}
-                    onMouseEnter={() => {
-                      setActiveIndex(idx);
-                      triggerWave(true);
-                    }}
-                    onMouseLeave={() => triggerWave(false)}
                     dataMagnetic
                     className="launch-milestone-card"
                   >
@@ -582,10 +547,7 @@ export function LaunchWindowSection() {
                           LOCKED
                         </motion.span>
                       ) : (
-                        <span
-                          className="launch-liquid-pill"
-                          style={{ filter: `url(#${filterId})` }}
-                        >
+                        <span className="launch-liquid-pill">
                           {item.statusTag}
                         </span>
                       )}

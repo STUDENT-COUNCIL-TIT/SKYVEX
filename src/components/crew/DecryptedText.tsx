@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { prefersReducedMotion } from "@/lib/viewportSignals";
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+-◈✦";
 
@@ -19,51 +20,63 @@ export function DecryptedText({
   speedMs = 28,
   revealOnHover = false,
 }: DecryptedTextProps) {
-  const [displayText, setDisplayText] = useState(text);
   const elRef = useRef<HTMLSpanElement>(null);
+  const displayRef = useRef<HTMLSpanElement>(null);
   const rafRef = useRef<number>(0);
   const hasPlayedInitialRef = useRef(false);
 
-  function startScramble(targetText: string) {
-    if (typeof window === "undefined") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setDisplayText(targetText);
-      return;
-    }
+  const startScramble = useCallback(
+    (targetText: string) => {
+      if (typeof window === "undefined") return;
+      const targetNode = displayRef.current;
+      if (!targetNode) return;
 
-    window.cancelAnimationFrame(rafRef.current);
-    let iteration = 0;
-    let lastTick = performance.now();
-
-    const step = (now: number) => {
-      if (now - lastTick >= speedMs) {
-        lastTick = now;
-        const next = targetText
-          .split("")
-          .map((char, index) => {
-            if (char === " " || char === "\u00a0" || char === "·") return char;
-            if (index < iteration) return targetText[index];
-            return GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-          })
-          .join("");
-
-        setDisplayText(next);
-        iteration += Math.max(0.45, targetText.length / 22);
-
-        if (iteration >= targetText.length) {
-          setDisplayText(targetText);
-          return;
-        }
+      if (prefersReducedMotion()) {
+        targetNode.textContent = targetText;
+        return;
       }
-      rafRef.current = window.requestAnimationFrame(step);
-    };
 
-    rafRef.current = window.requestAnimationFrame(step);
-  }
+      window.cancelAnimationFrame(rafRef.current);
+      let iteration = 0;
+      let lastTick = performance.now();
+
+      const step = (now: number) => {
+        if (now - lastTick >= speedMs) {
+          lastTick = now;
+          let next = "";
+          for (let i = 0; i < targetText.length; i++) {
+            const char = targetText[i];
+            if (char === " " || char === "\u00a0" || char === "·") {
+              next += char;
+            } else if (i < iteration) {
+              next += char;
+            } else {
+              next += GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+            }
+          }
+
+          targetNode.textContent = next;
+          iteration += Math.max(0.55, targetText.length / 20);
+
+          if (iteration >= targetText.length) {
+            targetNode.textContent = targetText;
+            return;
+          }
+        }
+        rafRef.current = window.requestAnimationFrame(step);
+      };
+
+      rafRef.current = window.requestAnimationFrame(step);
+    },
+    [speedMs]
+  );
 
   useEffect(() => {
     const el = elRef.current;
-    if (!el) return;
+    const targetNode = displayRef.current;
+    if (!el || !targetNode) return;
+
+    targetNode.textContent = text;
 
     if (hasPlayedInitialRef.current) {
       startScramble(text);
@@ -86,7 +99,7 @@ export function DecryptedText({
       observer.disconnect();
       window.cancelAnimationFrame(rafRef.current);
     };
-  }, [text, triggerKey]);
+  }, [text, triggerKey, startScramble]);
 
   return (
     <span
@@ -95,7 +108,9 @@ export function DecryptedText({
       onMouseEnter={revealOnHover ? () => startScramble(text) : undefined}
       aria-label={text}
     >
-      <span aria-hidden="true">{displayText}</span>
+      <span ref={displayRef} aria-hidden="true">
+        {text}
+      </span>
     </span>
   );
 }

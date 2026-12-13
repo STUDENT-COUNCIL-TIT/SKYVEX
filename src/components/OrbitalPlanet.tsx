@@ -19,18 +19,18 @@ export function OrbitalPlanet({
       aria-hidden="true"
     >
       <div className="planet-sphere">
-        <img src={sphereSrc} alt="" />
+        <img src={sphereSrc} alt="" loading="lazy" decoding="async" />
       </div>
       <div className="planet-bands-clip">
         <div className="planet-bands">
-          <img src={bandsSrc} alt="" />
+          <img src={bandsSrc} alt="" loading="lazy" decoding="async" />
         </div>
       </div>
       <div className="planet-ring-wrap">
-        <img src={ringSrc} alt="" />
+        <img src={ringSrc} alt="" loading="lazy" decoding="async" />
       </div>
       <div className="planet-moon">
-        <img src={moonSrc} alt="" />
+        <img src={moonSrc} alt="" loading="lazy" decoding="async" />
       </div>
     </div>
   );

@@ -107,17 +107,15 @@ function MissionSplitLine({
         const isAccent = accentWord ? word === accentWord : false;
         return (
           <span key={`${word}-${wIdx}`} className="about-word-group">
-            <span
-              className={
-                isAccent ? "about-word-wrap about-word-wrap--accent" : "about-word-wrap"
-              }
-            >
-              {Array.from(word).map((char, cIdx) => (
-                <span key={`${char}-${cIdx}`} className="about-char-mask">
-                  <span className="about-char">{char}</span>
+              <span
+                className={
+                  isAccent ? "about-word-wrap about-word-wrap--accent" : "about-word-wrap"
+                }
+              >
+                <span className="about-char-mask">
+                  <span className="about-char">{word}</span>
                 </span>
-              ))}
-            </span>
+              </span>
             {wIdx < words.length - 1 ? (
               <span className="about-char-space">{"\u00A0"}</span>
             ) : null}
@@ -130,8 +128,6 @@ function MissionSplitLine({
 
 export function AboutMissionSequence() {
   const sectionRef = useRef<HTMLElement>(null);
-  const turbRef = useRef<SVGFETurbulenceElement | null>(null);
-  const dispRef = useRef<SVGFEDisplacementMapElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isOverview, setIsOverview] = useState(false);
 
@@ -161,41 +157,25 @@ export function AboutMissionSequence() {
     };
   }, []);
 
-  // Animate clip-path detail reveal & title motion smoothly whenever activeIndex changes
+  // Animate smooth GPU transform + opacity dock reveal whenever activeIndex changes
   useEffect(() => {
     const panel = sectionRef.current?.querySelector<HTMLElement>(
       ".about-stage-dock-body"
     );
-    const dockTitle = panel?.querySelector<HTMLElement>("h4");
     if (!panel) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     gsap.fromTo(
       panel,
-      { clipPath: "inset(0 22% 0 0)", opacity: 0.45, y: 8 },
+      { opacity: 0.35, y: 8 },
       {
-        clipPath: "inset(0 0% 0 0)",
         opacity: 1,
         y: 0,
-        duration: 0.46,
+        duration: 0.34,
         ease: "power3.out",
-        clearProps: "clipPath,transform,opacity",
+        clearProps: "transform,opacity",
       }
     );
-
-    if (dockTitle) {
-      gsap.fromTo(
-        dockTitle,
-        { letterSpacing: "0.08em", opacity: 0.35 },
-        {
-          letterSpacing: "-0.025em",
-          opacity: 1,
-          duration: 0.42,
-          ease: "power3.out",
-          clearProps: "letterSpacing,opacity",
-        }
-      );
-    }
   }, [activeIndex]);
 
   const handleStationSelect = useCallback((index: number) => {
@@ -208,70 +188,15 @@ export function AboutMissionSequence() {
     );
   }, []);
 
-  const triggerLiquidHover = useCallback((entering: boolean) => {
-    const turb = turbRef.current;
-    const disp = dispRef.current;
-    if (!turb || !disp) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    gsap.killTweensOf(disp);
-    gsap.killTweensOf(turb);
-
-    if (entering) {
-      gsap.fromTo(
-        disp,
-        { attr: { scale: 14 } },
-        { attr: { scale: 0 }, duration: 0.85, ease: "power3.out" }
-      );
-      gsap.fromTo(
-        turb,
-        { attr: { baseFrequency: "0.022 0.036" } },
-        { attr: { baseFrequency: "0.01 0.014" }, duration: 0.85, ease: "power2.out" }
-      );
-    } else {
-      gsap.to(disp, { attr: { scale: 0 }, duration: 0.35, ease: "power2.out" });
-    }
-  }, []);
-
   return (
     <section
       ref={sectionRef}
       id="about"
       className="band-midnight about-mission-section"
-      data-mission-progress="0"
       data-active-stage={activeIndex}
       data-overview={isOverview ? "true" : "false"}
       aria-labelledby="about-mission-heading"
     >
-      {/* Hidden SVG turbulence filter for liquid planet hover waves */}
-      <svg className="about-svg-defs" width="0" height="0" aria-hidden="true">
-        <defs>
-          <filter
-            id="skyvex-planet-ripple"
-            x="-12%"
-            y="-12%"
-            width="124%"
-            height="124%"
-          >
-            <feTurbulence
-              ref={turbRef}
-              type="fractalNoise"
-              baseFrequency="0.012 0.018"
-              numOctaves={2}
-              seed={7}
-              result="noise"
-            />
-            <feDisplacementMap
-              ref={dispRef}
-              in="SourceGraphic"
-              in2="noise"
-              scale={0}
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
 
       <div className="about-mission-pin">
         <div className="about-mission-frame">
@@ -353,6 +278,7 @@ export function AboutMissionSequence() {
                     alt=""
                     width={480}
                     height={480}
+                    loading="lazy"
                     decoding="async"
                     className="about-astronaut-img"
                   />
@@ -389,19 +315,6 @@ export function AboutMissionSequence() {
                       <stop offset="68%" stopColor="#ffb37e" stopOpacity="1" />
                       <stop offset="100%" stopColor="#ff8a3d" stopOpacity="0.9" />
                     </linearGradient>
-                    <filter
-                      id="aboutOrbitGlow"
-                      x="-5%"
-                      y="-40%"
-                      width="110%"
-                      height="180%"
-                    >
-                      <feGaussianBlur stdDeviation="4.5" result="blur" />
-                      <feMerge>
-                        <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
-                      </feMerge>
-                    </filter>
                   </defs>
 
                   <path
@@ -412,12 +325,18 @@ export function AboutMissionSequence() {
                     strokeDasharray="6 8"
                   />
                   <path
+                    d="M 40 62 Q 600 8 1160 62"
+                    stroke="url(#aboutOrbitGrad)"
+                    strokeOpacity="0.22"
+                    strokeWidth="8"
+                    strokeLinecap="round"
+                  />
+                  <path
                     className="about-orbit-track-active"
                     d="M 40 62 Q 600 8 1160 62"
                     stroke="url(#aboutOrbitGrad)"
                     strokeWidth="2.6"
                     strokeLinecap="round"
-                    filter="url(#aboutOrbitGlow)"
                   />
                 </svg>
               </div>
@@ -446,8 +365,6 @@ export function AboutMissionSequence() {
                         type="button"
                         className="mission-station-trigger"
                         onClick={() => handleStationSelect(idx)}
-                        onMouseEnter={() => triggerLiquidHover(true)}
-                        onMouseLeave={() => triggerLiquidHover(false)}
                         aria-pressed={isFocused}
                         data-magnetic="true"
                         data-preview-src={stage.imageSrc}
@@ -470,6 +387,7 @@ export function AboutMissionSequence() {
                             width={480}
                             height={480}
                             className="mission-station-art"
+                            loading="lazy"
                             decoding="async"
                           />
                         </div>

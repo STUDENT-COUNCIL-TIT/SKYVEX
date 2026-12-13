@@ -2,7 +2,6 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLiquidVisorFilter } from "@/components/crew/LiquidVisorFilter";
 import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 
 const VENUE_SLIDES = [
@@ -28,9 +27,6 @@ export function VenueCarousel() {
   const timerRef = useRef<number>(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const visibleRef = useRef(true);
-  const { filterId, FilterSvg, triggerWave } = useLiquidVisorFilter(
-    "skyvex-venue-ripple"
-  );
 
   const currentSlide = VENUE_SLIDES[slideIndex] ?? VENUE_SLIDES[0];
 
@@ -85,33 +81,25 @@ export function VenueCarousel() {
 
   function selectSlide(nextIndex: number) {
     setSlideIndex((nextIndex + VENUE_SLIDES.length) % VENUE_SLIDES.length);
-    triggerWave(true);
     startCarousel();
   }
 
   return (
     <div ref={containerRef} className="venue-left">
-      {FilterSvg}
-
       <figure
         className="venue-photo-card"
         aria-label="TIT campus image carousel"
       >
-        <div
-          className="venue-image-window venue-image-window--holo"
-          onMouseEnter={() => triggerWave(true)}
-          onMouseLeave={() => triggerWave(false)}
-        >
-          <div
-            className="venue-slides"
-            style={{ filter: `url(#${filterId})` }}
-          >
+        <div className="venue-image-window venue-image-window--holo">
+          <div className="venue-slides">
             <AnimatePresence mode="wait">
               <motion.img
                 key={currentSlide.src}
                 className="venue-slide active"
                 src={currentSlide.src}
                 alt={currentSlide.alt}
+                loading="lazy"
+                decoding="async"
                 initial={{ opacity: 0, scale: 1.04 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0 }}

@@ -28,10 +28,9 @@
   z-index: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(49, 61, 116, 0.2) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(49, 61, 116, 0.2) 1px, transparent 1px);
+    linear-gradient(rgba(49, 61, 116, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(49, 61, 116, 0.12) 1px, transparent 1px);
   background-size: 68px 68px;
-  mask-image: radial-gradient(ellipse at 32% 46%, #000 0%, transparent 78%);
 }
 
 .schedule-section-container {
@@ -59,8 +58,8 @@
   padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid rgba(255, 138, 61, 0.42);
-  background: rgba(5, 6, 15, 0.78);
-  backdrop-filter: blur(8px);
+  background: rgba(5, 6, 15, 0.92);
+  contain: layout style;
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 11px;
@@ -153,10 +152,10 @@
   border: 1px solid rgba(49, 61, 116, 0.85);
   background: linear-gradient(
     155deg,
-    rgba(18, 25, 69, 0.88),
-    rgba(5, 6, 15, 0.92)
+    rgba(18, 25, 69, 0.94),
+    rgba(5, 6, 15, 0.96)
   );
-  backdrop-filter: blur(12px);
+  contain: layout style;
 }
 
 .schedule-tab-btn {

@@ -6,11 +6,12 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { SpaceStarfield } from "@/components/SpaceStarfield";
 import { DecryptedText } from "@/components/crew/DecryptedText";
-import { useLiquidVisorFilter } from "@/components/crew/LiquidVisorFilter";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 import { SKYVEX_DATA } from "@/data/event";
 import { SKYVEX_PARTNERS, type Partner } from "@/data/partners";
+import { useScrollMarquee } from "@/lib/useScrollMarquee";
+import { onIntroReady, prefersReducedMotion } from "@/lib/viewportSignals";
 
 const PARTNERS_HEADLINE_LINES = [
   { text: "The people" },
@@ -41,18 +42,17 @@ function getPartnerRole(partner: Partner): string {
 export function PartnerShowcase() {
   const sectionRef = useRef<HTMLElement>(null);
   const marqueeTrackRef = useRef<HTMLDivElement>(null);
-  const { filterId, FilterSvg, triggerWave } = useLiquidVisorFilter(
-    "skyvex-partners-ripple"
-  );
 
   const featuredPartners = SKYVEX_PARTNERS.filter(
     (partner) => partner.featured
   ).sort((a, b) => a.order - b.order);
 
+  useScrollMarquee(sectionRef, marqueeTrackRef, 28);
+
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       section
         .querySelector(".crew-word-wrap--accent")
         ?.classList.add("is-lit");
@@ -61,80 +61,52 @@ export function PartnerShowcase() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      const headline = section.querySelector<HTMLElement>(".partners-headline");
-      if (headline) {
-        gsap.from(headline.querySelectorAll(".crew-char"), {
-          yPercent: 112,
+    let ctx: gsap.Context | null = null;
+    const cancelIntro = onIntroReady(() => {
+      ctx = gsap.context(() => {
+        const headline = section.querySelector<HTMLElement>(".partners-headline");
+        if (headline) {
+          gsap.from(headline.querySelectorAll(".crew-char"), {
+            yPercent: 112,
+            opacity: 0,
+            duration: 0.56,
+            stagger: 0.048,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: headline,
+              start: "top 88%",
+              once: true,
+              refreshPriority: -8,
+              onEnter: () => {
+                headline
+                  .querySelector(".crew-word-wrap--accent")
+                  ?.classList.add("is-lit");
+              },
+            },
+          });
+        }
+
+        gsap.from(".partners-holo-slot", {
+          y: 28,
           opacity: 0,
-          duration: 0.62,
-          stagger: 0.015,
+          duration: 0.68,
+          stagger: 0.1,
           ease: "power3.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
-            trigger: headline,
-            start: "top 88%",
+            trigger: ".partners-cards-grid",
+            start: "top 86%",
             once: true,
             refreshPriority: -8,
-            invalidateOnRefresh: true,
-            onEnter: () => {
-              headline
-                .querySelector(".crew-word-wrap--accent")
-                ?.classList.add("is-lit");
-            },
           },
         });
-      }
-
-      gsap.from(".partners-holo-slot", {
-        y: 28,
-        opacity: 0,
-        duration: 0.68,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: ".partners-cards-grid",
-          start: "top 86%",
-          once: true,
-          refreshPriority: -8,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      const marqueeEl = marqueeTrackRef.current;
-      if (marqueeEl) {
-        const marqueeTween = gsap.to(marqueeEl, {
-          xPercent: -50,
-          duration: 28,
-          ease: "none",
-          repeat: -1,
-        });
-
-        ScrollTrigger.create({
-          trigger: section,
-          start: "top bottom",
-          end: "bottom top",
-          refreshPriority: -8,
-          onUpdate: (self) => {
-            const vel = Math.abs(self.getVelocity());
-            const boost = Math.min(3.5, 1 + vel / 750);
-            gsap.to(marqueeTween, {
-              timeScale: boost,
-              duration: 0.35,
-              overwrite: true,
-            });
-          },
-          onLeave: () => marqueeTween.pause(),
-          onLeaveBack: () => marqueeTween.pause(),
-          onEnter: () => marqueeTween.resume(),
-          onEnterBack: () => marqueeTween.resume(),
-        });
-      }
-    }, section);
+      }, section);
+    });
 
     return () => {
-      ctx.revert();
+      cancelIntro();
+      ctx?.revert();
     };
   }, []);
 
@@ -149,7 +121,6 @@ export function PartnerShowcase() {
       className="band-midnight partners-ground-section"
       aria-labelledby="partners-showcase-title"
     >
-      {FilterSvg}
 
       <SpaceStarfield className="partners-starfield" />
       <div className="partners-blueprint-grid" aria-hidden="true" />
@@ -200,8 +171,6 @@ export function PartnerShowcase() {
               <TiltedHoloCard
                 accent={accent}
                 maxTilt={7}
-                onMouseEnter={() => triggerWave(true)}
-                onMouseLeave={() => triggerWave(false)}
                 dataMagnetic
                 className="partner-highlight-card partner-holo-card"
               >
@@ -216,10 +185,7 @@ export function PartnerShowcase() {
 
                 <div className="partner-lockup">
                   {partner.logo ? (
-                    <div
-                      className="partner-lockup-logo-frame"
-                      style={{ filter: `url(#${filterId})` }}
-                    >
+                    <div className="partner-lockup-logo-frame">
                       <img
                         className="partner-lockup-logo"
                         src={partner.logo}

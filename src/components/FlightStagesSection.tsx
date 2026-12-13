@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RegistrationButton } from "@/components/RegistrationButton";
 import { SpaceStarfield } from "@/components/SpaceStarfield";
 import { DecryptedText } from "@/components/crew/DecryptedText";
-import { useLiquidVisorFilter } from "@/components/crew/LiquidVisorFilter";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 import { FlightStagesCanvas } from "@/components/flight/FlightStagesCanvas";
@@ -17,6 +16,8 @@ import {
   ROUND2_PAYLOAD_ITEMS,
   type FlightStageFocus,
 } from "@/data/flightStages";
+import { useScrollMarquee } from "@/lib/useScrollMarquee";
+import { onIntroReady, prefersReducedMotion } from "@/lib/viewportSignals";
 
 const FLIGHT_HEADLINE_LINES = [
   { text: "Two rounds." },
@@ -30,24 +31,19 @@ export function FlightStagesSection() {
   const marqueeTrackRef = useRef<HTMLDivElement>(null);
 
   const [activeFocus, setActiveFocus] = useState<FlightStageFocus>("round1");
-  const { filterId, FilterSvg, triggerWave } = useLiquidVisorFilter(
-    "skyvex-flight-ripple"
-  );
 
   const activeBrief = FLIGHT_STAGE_BRIEFS[activeFocus];
 
-  const handleSelectFocus = useCallback(
-    (focus: FlightStageFocus) => {
-      setActiveFocus(focus);
-      triggerWave(true);
-    },
-    [triggerWave]
-  );
+  useScrollMarquee(sectionRef, marqueeTrackRef, 28);
+
+  const handleSelectFocus = useCallback((focus: FlightStageFocus) => {
+    setActiveFocus(focus);
+  }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       section
         .querySelector(".crew-word-wrap--accent")
         ?.classList.add("is-lit");
@@ -56,112 +52,82 @@ export function FlightStagesSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      const headline = section.querySelector<HTMLElement>(".flight-headline");
-      if (headline) {
-        gsap.from(headline.querySelectorAll(".crew-char"), {
-          yPercent: 112,
+    let ctx: gsap.Context | null = null;
+    const cancelIntro = onIntroReady(() => {
+      ctx = gsap.context(() => {
+        const headline = section.querySelector<HTMLElement>(".flight-headline");
+        if (headline) {
+          gsap.from(headline.querySelectorAll(".crew-char"), {
+            yPercent: 112,
+            opacity: 0,
+            duration: 0.56,
+            stagger: 0.048,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: headline,
+              start: "top 88%",
+              once: true,
+              refreshPriority: -4,
+              onEnter: () => {
+                headline
+                  .querySelector(".crew-word-wrap--accent")
+                  ?.classList.add("is-lit");
+              },
+            },
+          });
+        }
+
+        gsap.from(".flight-reveal-item", {
+          y: 26,
           opacity: 0,
-          duration: 0.62,
-          stagger: 0.015,
+          duration: 0.68,
+          stagger: 0.08,
           ease: "power3.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
-            trigger: headline,
-            start: "top 88%",
+            trigger: section,
+            start: "top 82%",
             once: true,
             refreshPriority: -4,
-            invalidateOnRefresh: true,
-            onEnter: () => {
-              headline
-                .querySelector(".crew-word-wrap--accent")
-                ?.classList.add("is-lit");
-            },
           },
         });
-      }
 
-      gsap.from(".flight-reveal-item", {
-        y: 26,
-        opacity: 0,
-        duration: 0.68,
-        stagger: 0.08,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: section,
-          start: "top 82%",
-          once: true,
-          refreshPriority: -4,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      gsap.from(".flight-capsule-slot", {
-        y: 30,
-        opacity: 0,
-        duration: 0.68,
-        stagger: 0.12,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: ".flight-round-grid",
-          start: "top 86%",
-          once: true,
-          refreshPriority: -4,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      gsap.from(".flight-payload-slot", {
-        y: 24,
-        opacity: 0,
-        duration: 0.62,
-        stagger: 0.08,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: ".flight-submission-deck",
-          start: "top 86%",
-          once: true,
-          refreshPriority: -4,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      const marqueeEl = marqueeTrackRef.current;
-      if (marqueeEl) {
-        const marqueeTween = gsap.to(marqueeEl, {
-          xPercent: -50,
-          duration: 28,
-          ease: "none",
-          repeat: -1,
-        });
-
-        ScrollTrigger.create({
-          trigger: section,
-          start: "top bottom",
-          end: "bottom top",
-          refreshPriority: -4,
-          onUpdate: (self) => {
-            const vel = Math.abs(self.getVelocity());
-            const boost = Math.min(3.4, 1 + vel / 750);
-            gsap.to(marqueeTween, {
-              timeScale: boost,
-              duration: 0.35,
-              overwrite: true,
-            });
+        gsap.from(".flight-capsule-slot", {
+          y: 30,
+          opacity: 0,
+          duration: 0.68,
+          stagger: 0.12,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: ".flight-round-grid",
+            start: "top 86%",
+            once: true,
+            refreshPriority: -4,
           },
-          onLeave: () => marqueeTween.pause(),
-          onLeaveBack: () => marqueeTween.pause(),
-          onEnter: () => marqueeTween.resume(),
-          onEnterBack: () => marqueeTween.resume(),
         });
-      }
-    }, section);
+
+        gsap.from(".flight-payload-slot", {
+          y: 24,
+          opacity: 0,
+          duration: 0.62,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: ".flight-submission-deck",
+            start: "top 86%",
+            once: true,
+            refreshPriority: -4,
+          },
+        });
+      }, section);
+    });
 
     return () => {
-      ctx.revert();
+      cancelIntro();
+      ctx?.revert();
     };
   }, []);
 
@@ -172,7 +138,6 @@ export function FlightStagesSection() {
       className="band-midnight flight-stages-section"
       aria-labelledby="flight-stages-title"
     >
-      {FilterSvg}
 
       <SpaceStarfield className="flight-starfield" />
       <div className="flight-blueprint-grid" aria-hidden="true" />
@@ -268,10 +233,10 @@ export function FlightStagesSection() {
                   id={`flight-brief-panel-${activeBrief.id}`}
                   role="tabpanel"
                   className="flight-brief-card"
-                  initial={{ opacity: 0, y: 10, clipPath: "inset(0 8% 0 0)" }}
-                  animate={{ opacity: 1, y: 0, clipPath: "inset(0 0% 0 0)" }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <div className="flight-brief-head">
                     <span
@@ -362,11 +327,6 @@ export function FlightStagesSection() {
                 ariaPressed={activeFocus === "round1"}
                 ariaLabel="Round 01 Online Elimination"
                 onClick={() => handleSelectFocus("round1")}
-                onMouseEnter={() => {
-                  setActiveFocus("round1");
-                  triggerWave(true);
-                }}
-                onMouseLeave={() => triggerWave(false)}
                 dataMagnetic
                 className="flight-capsule-holo"
               >
@@ -385,10 +345,7 @@ export function FlightStagesSection() {
                       STAGE 01 ACTIVE
                     </motion.span>
                   ) : (
-                    <span
-                      className="flight-stage-pill"
-                      style={{ filter: `url(#${filterId})` }}
-                    >
+                    <span className="flight-stage-pill">
                       STAGE 01
                     </span>
                   )}
@@ -429,11 +386,6 @@ export function FlightStagesSection() {
                 ariaPressed={activeFocus === "round2"}
                 ariaLabel="Round 02 Build and Demo at TIT Bhopal"
                 onClick={() => handleSelectFocus("round2")}
-                onMouseEnter={() => {
-                  setActiveFocus("round2");
-                  triggerWave(true);
-                }}
-                onMouseLeave={() => triggerWave(false)}
                 dataMagnetic
                 className="flight-capsule-holo flight-capsule-holo--panel"
               >
@@ -452,10 +404,7 @@ export function FlightStagesSection() {
                       STAGE 02 ACTIVE
                     </motion.span>
                   ) : (
-                    <span
-                      className="flight-stage-pill"
-                      style={{ filter: `url(#${filterId})` }}
-                    >
+                    <span className="flight-stage-pill">
                       STAGE 02
                     </span>
                   )}
@@ -529,11 +478,7 @@ export function FlightStagesSection() {
                 <TiltedHoloCard
                   accent={item.accent}
                   maxTilt={7}
-                  onMouseEnter={() => {
-                    setActiveFocus("payload");
-                    triggerWave(true);
-                  }}
-                  onMouseLeave={() => triggerWave(false)}
+                  onClick={() => setActiveFocus("payload")}
                   className="flight-payload-card"
                 >
                   <span

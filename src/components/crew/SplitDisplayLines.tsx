@@ -31,11 +31,9 @@ export function SplitDisplayLines({ lines }: SplitDisplayLinesProps) {
                         : "crew-word-wrap"
                     }
                   >
-                    {Array.from(word).map((char, cIdx) => (
-                      <span key={`${char}-${cIdx}`} className="crew-char-mask">
-                        <span className="crew-char">{char}</span>
-                      </span>
-                    ))}
+                    <span className="crew-char-mask">
+                      <span className="crew-char">{word}</span>
+                    </span>
                   </span>
                   {wIdx < words.length - 1 ? (
                     <span className="crew-char-space">{"\u00A0"}</span>

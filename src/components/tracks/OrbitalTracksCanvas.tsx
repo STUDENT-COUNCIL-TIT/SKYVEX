@@ -2,6 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import {
+  prefersReducedMotion,
+  subscribeNormalizedPointer,
+} from "@/lib/viewportSignals";
+import {
+  createFpsGate,
+  createManagedWebGLRenderer,
+  disposeWebGLRenderer,
+  setupViewportWebGL,
+} from "@/lib/webglLifecycle";
 
 const PLANET_VERTEX_SHADER = `
   varying vec3 vNormal;
@@ -54,11 +64,11 @@ const PLANET_FRAGMENT_SHADER = `
 
   float fbm(vec3 p) {
     float v = 0.0;
-    float a = 0.52;
-    for (int i = 0; i < 4; i++) {
+    float a = 0.6;
+    for (int i = 0; i < 2; i++) {
       v += a * noise(p);
       p = p * 2.04 + vec3(1.7, 9.2, 4.1);
-      a *= 0.5;
+      a *= 0.45;
     }
     return v;
   }
@@ -77,7 +87,6 @@ const PLANET_FRAGMENT_SHADER = `
     vec3 surfaceColor = mix(deepSpace, mix(uSecondary, uPrimary, bands), 0.35 + 0.65 * swirl);
     vec3 litColor = surfaceColor * (0.28 + 0.95 * diff);
 
-    //Glowing tectonic / atmospheric rim veins on twilight terminator
     float vein = smoothstep(0.64, 0.78, swirl) * (1.0 - diff * 0.55);
     litColor += uPrimary * vein * 0.45;
     litColor += mix(uSecondary, uPrimary, 0.6) * fresnel * 1.15;
@@ -140,247 +149,217 @@ export function OrbitalTracksCanvas({
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
+    const reducedMotion = prefersReducedMotion();
 
-    let renderer: THREE.WebGLRenderer | null = null;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        canvas,
-        alpha: true,
-        antialias: true,
-        powerPreference: "high-performance",
-      });
-    } catch {
-      setWebglReady(false);
-      return;
-    }
+    return setupViewportWebGL({
+      container,
+      onWebGLFailed: () => setWebglReady(false),
+      mount: () => {
+        const renderer = createManagedWebGLRenderer(canvas);
 
-    const activeRenderer = renderer;
-    activeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    activeRenderer.setClearColor(0x000000, 0);
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40);
+        camera.position.set(0, 0.08, 4.15);
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40);
-    camera.position.set(0, 0.08, 4.15);
+        const systemPivot = new THREE.Group();
+        scene.add(systemPivot);
 
-    const systemPivot = new THREE.Group();
-    scene.add(systemPivot);
+        const tiltPivot = new THREE.Group();
+        tiltPivot.rotation.z = THREE.MathUtils.degToRad(-16);
+        systemPivot.add(tiltPivot);
 
-    const tiltPivot = new THREE.Group();
-    tiltPivot.rotation.z = THREE.MathUtils.degToRad(-16);
-    systemPivot.add(tiltPivot);
+        const targetPrimary = new THREE.Color(
+          targetPropsRef.current.primaryColor
+        );
+        const targetSecondary = new THREE.Color(
+          targetPropsRef.current.secondaryColor
+        );
 
-    const targetPrimary = new THREE.Color(targetPropsRef.current.primaryColor);
-    const targetSecondary = new THREE.Color(
-      targetPropsRef.current.secondaryColor
-    );
+        const planetGeom = new THREE.SphereGeometry(0.95, 36, 36);
+        const planetMat = new THREE.ShaderMaterial({
+          vertexShader: PLANET_VERTEX_SHADER,
+          fragmentShader: PLANET_FRAGMENT_SHADER,
+          uniforms: {
+            uTime: { value: 0 },
+            uPrimary: { value: targetPrimary.clone() },
+            uSecondary: { value: targetSecondary.clone() },
+            uSeed: { value: targetPropsRef.current.activeIndex },
+          },
+        });
+        const planetMesh = new THREE.Mesh(planetGeom, planetMat);
+        tiltPivot.add(planetMesh);
 
-    const planetGeom = new THREE.SphereGeometry(0.95, 56, 56);
-    const planetMat = new THREE.ShaderMaterial({
-      vertexShader: PLANET_VERTEX_SHADER,
-      fragmentShader: PLANET_FRAGMENT_SHADER,
-      uniforms: {
-        uTime: { value: 0 },
-        uPrimary: { value: targetPrimary.clone() },
-        uSecondary: { value: targetSecondary.clone() },
-        uSeed: { value: targetPropsRef.current.activeIndex },
-      },
-    });
-    const planetMesh = new THREE.Mesh(planetGeom, planetMat);
-    tiltPivot.add(planetMesh);
+        const ringDiscGeom = new THREE.RingGeometry(1.12, 1.88, 64);
+        const ringDiscMat = new THREE.ShaderMaterial({
+          vertexShader: RING_VERTEX_SHADER,
+          fragmentShader: RING_FRAGMENT_SHADER,
+          uniforms: {
+            uPrimary: { value: targetPrimary.clone() },
+            uSecondary: { value: targetSecondary.clone() },
+            uTime: { value: 0 },
+          },
+          transparent: true,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const ringDisc = new THREE.Mesh(ringDiscGeom, ringDiscMat);
+        ringDisc.rotation.x = Math.PI * 0.42;
+        tiltPivot.add(ringDisc);
 
-    // Translucent procedural ring disc
-    const ringDiscGeom = new THREE.RingGeometry(1.12, 1.88, 96);
-    const ringDiscMat = new THREE.ShaderMaterial({
-      vertexShader: RING_VERTEX_SHADER,
-      fragmentShader: RING_FRAGMENT_SHADER,
-      uniforms: {
-        uPrimary: { value: targetPrimary.clone() },
-        uSecondary: { value: targetSecondary.clone() },
-        uTime: { value: 0 },
-      },
-      transparent: true,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const ringDisc = new THREE.Mesh(ringDiscGeom, ringDiscMat);
-    ringDisc.rotation.x = Math.PI * 0.42;
-    tiltPivot.add(ringDisc);
-
-    // Outer flight path torus & orbiting moonlet
-    const trackOrbitGroup = new THREE.Group();
-    trackOrbitGroup.rotation.set(
-      THREE.MathUtils.degToRad(68),
-      THREE.MathUtils.degToRad(14),
-      0
-    );
-    tiltPivot.add(trackOrbitGroup);
-
-    const orbitTorusGeom = new THREE.TorusGeometry(1.66, 0.0055, 14, 160);
-    const orbitTorusMat = new THREE.MeshBasicMaterial({
-      color: targetPrimary.clone(),
-      transparent: true,
-      opacity: 0.72,
-    });
-    const orbitTorus = new THREE.Mesh(orbitTorusGeom, orbitTorusMat);
-    trackOrbitGroup.add(orbitTorus);
-
-    const moonGeom = new THREE.SphereGeometry(0.068, 20, 20);
-    const moonMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color("#f4f6ff"),
-    });
-    const moonMesh = new THREE.Mesh(moonGeom, moonMat);
-    trackOrbitGroup.add(moonMesh);
-
-    const moonGlowGeom = new THREE.SphereGeometry(0.125, 16, 16);
-    const moonGlowMat = new THREE.MeshBasicMaterial({
-      color: targetPrimary.clone(),
-      transparent: true,
-      opacity: 0.35,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    moonMesh.add(new THREE.Mesh(moonGlowGeom, moonGlowMat));
-
-    function syncSize() {
-      const rect = container?.getBoundingClientRect();
-      if (!rect || rect.width < 10 || rect.height < 10) return;
-      activeRenderer.setSize(rect.width, rect.height, false);
-      camera.aspect = rect.width / rect.height;
-      camera.updateProjectionMatrix();
-    }
-
-    syncSize();
-    const resizeObserver = new ResizeObserver(syncSize);
-    resizeObserver.observe(container);
-
-    let rafId = 0;
-    let isVisible = true;
-    const startTime = performance.now();
-
-    let pointerX = 0;
-    let pointerY = 0;
-    let smoothX = 0;
-    let smoothY = 0;
-    let smoothSeed = targetPropsRef.current.activeIndex;
-    let smoothTiltAngle = 0;
-
-    function stopLoop() {
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-    }
-
-    function startLoop() {
-      if (!rafId && isVisible) {
-        rafId = window.requestAnimationFrame(render);
-      }
-    }
-
-    const intersectionObserver = new IntersectionObserver(
-      (entries) => {
-        isVisible = Boolean(entries[0]?.isIntersecting);
-        if (isVisible) startLoop();
-        else stopLoop();
-      },
-      { rootMargin: "160px" }
-    );
-    intersectionObserver.observe(container);
-
-    function handlePointerMove(event: PointerEvent) {
-      if (reducedMotion || !isVisible || event.pointerType !== "mouse") return;
-      pointerX = THREE.MathUtils.clamp(
-        (event.clientX / window.innerWidth - 0.5) * 2,
-        -1,
-        1
-      );
-      pointerY = THREE.MathUtils.clamp(
-        (event.clientY / window.innerHeight - 0.5) * 2,
-        -1,
-        1
-      );
-    }
-
-    window.addEventListener("pointermove", handlePointerMove, { passive: true });
-
-    function render(now: number) {
-      rafId = 0;
-      if (!isVisible) return;
-
-      const elapsed = reducedMotion ? 0 : (now - startTime) * 0.001;
-      const { activeIndex: idx, primaryColor: pri, secondaryColor: sec } =
-        targetPropsRef.current;
-
-      targetPrimary.set(pri);
-      targetSecondary.set(sec);
-
-      planetMat.uniforms.uTime.value = elapsed;
-      planetMat.uniforms.uPrimary.value.lerp(targetPrimary, 0.065);
-      planetMat.uniforms.uSecondary.value.lerp(targetSecondary, 0.065);
-
-      smoothSeed += (idx - smoothSeed) * 0.06;
-      planetMat.uniforms.uSeed.value = smoothSeed;
-
-      ringDiscMat.uniforms.uTime.value = elapsed;
-      ringDiscMat.uniforms.uPrimary.value.lerp(targetPrimary, 0.065);
-      ringDiscMat.uniforms.uSecondary.value.lerp(targetSecondary, 0.065);
-
-      orbitTorusMat.color.lerp(targetPrimary, 0.065);
-      moonGlowMat.color.lerp(targetPrimary, 0.065);
-
-      smoothX += (pointerX - smoothX) * 0.06;
-      smoothY += (pointerY - smoothY) * 0.06;
-
-      const desiredTilt = THREE.MathUtils.degToRad(-18 + idx * 7.5);
-      smoothTiltAngle += (desiredTilt - smoothTiltAngle) * 0.06;
-      tiltPivot.rotation.z = smoothTiltAngle;
-
-      systemPivot.rotation.y = smoothX * 0.22 + smoothSeed * 0.55;
-      systemPivot.rotation.x = smoothY * 0.14;
-
-      if (!reducedMotion) {
-        planetMesh.rotation.y = elapsed * 0.18;
-        ringDisc.rotation.z = elapsed * 0.09;
-        const moonAngle = elapsed * 0.68 + idx * 1.2;
-        moonMesh.position.set(
-          Math.cos(moonAngle) * 1.66,
-          Math.sin(moonAngle) * 1.66,
+        const trackOrbitGroup = new THREE.Group();
+        trackOrbitGroup.rotation.set(
+          THREE.MathUtils.degToRad(68),
+          THREE.MathUtils.degToRad(14),
           0
         );
-      } else {
-        moonMesh.position.set(1.66, 0, 0);
-      }
+        tiltPivot.add(trackOrbitGroup);
 
-      activeRenderer.render(scene, camera);
+        const orbitTorusGeom = new THREE.TorusGeometry(1.66, 0.0055, 10, 88);
+        const orbitTorusMat = new THREE.MeshBasicMaterial({
+          color: targetPrimary.clone(),
+          transparent: true,
+          opacity: 0.72,
+        });
+        trackOrbitGroup.add(new THREE.Mesh(orbitTorusGeom, orbitTorusMat));
 
-      if (!reducedMotion) {
-        rafId = window.requestAnimationFrame(render);
-      }
-    }
+        const moonGeom = new THREE.SphereGeometry(0.068, 14, 14);
+        const moonMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color("#f4f6ff"),
+        });
+        const moonMesh = new THREE.Mesh(moonGeom, moonMat);
+        trackOrbitGroup.add(moonMesh);
 
-    startLoop();
+        const moonGlowGeom = new THREE.SphereGeometry(0.125, 12, 12);
+        const moonGlowMat = new THREE.MeshBasicMaterial({
+          color: targetPrimary.clone(),
+          transparent: true,
+          opacity: 0.35,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        moonMesh.add(new THREE.Mesh(moonGlowGeom, moonGlowMat));
 
-    return () => {
-      stopLoop();
-      window.removeEventListener("pointermove", handlePointerMove);
-      resizeObserver.disconnect();
-      intersectionObserver.disconnect();
-      planetGeom.dispose();
-      planetMat.dispose();
-      ringDiscGeom.dispose();
-      ringDiscMat.dispose();
-      orbitTorusGeom.dispose();
-      orbitTorusMat.dispose();
-      moonGeom.dispose();
-      moonMat.dispose();
-      moonGlowGeom.dispose();
-      moonGlowMat.dispose();
-      activeRenderer.dispose();
-    };
+        function syncSize() {
+          const rect = container?.getBoundingClientRect();
+          if (!rect || rect.width < 10 || rect.height < 10) return;
+          renderer.setSize(rect.width, rect.height, false);
+          camera.aspect = rect.width / rect.height;
+          camera.updateProjectionMatrix();
+        }
+
+        syncSize();
+        const resizeObserver = new ResizeObserver(syncSize);
+        resizeObserver.observe(container!);
+
+        let rafId = 0;
+        let isActive = false;
+        const startTime = performance.now();
+        const shouldDrawFrame = createFpsGate(36);
+        let pointerX = 0;
+        let pointerY = 0;
+        let smoothX = 0;
+        let smoothY = 0;
+        let smoothSeed = targetPropsRef.current.activeIndex;
+        let smoothTiltAngle = 0;
+
+        const unsubscribePointer = subscribeNormalizedPointer((nx, ny) => {
+          if (reducedMotion || !isActive) return;
+          pointerX = nx;
+          pointerY = ny;
+        });
+
+        function render(now: number) {
+          rafId = 0;
+          if (!isActive) return;
+          if (!reducedMotion && !shouldDrawFrame(now)) {
+            rafId = window.requestAnimationFrame(render);
+            return;
+          }
+
+          const elapsed = reducedMotion ? 0 : (now - startTime) * 0.001;
+          const {
+            activeIndex: idx,
+            primaryColor: pri,
+            secondaryColor: sec,
+          } = targetPropsRef.current;
+
+          targetPrimary.set(pri);
+          targetSecondary.set(sec);
+
+          planetMat.uniforms.uTime.value = elapsed;
+          planetMat.uniforms.uPrimary.value.lerp(targetPrimary, 0.065);
+          planetMat.uniforms.uSecondary.value.lerp(targetSecondary, 0.065);
+
+          smoothSeed += (idx - smoothSeed) * 0.06;
+          planetMat.uniforms.uSeed.value = smoothSeed;
+
+          ringDiscMat.uniforms.uTime.value = elapsed;
+          ringDiscMat.uniforms.uPrimary.value.lerp(targetPrimary, 0.065);
+          ringDiscMat.uniforms.uSecondary.value.lerp(targetSecondary, 0.065);
+
+          orbitTorusMat.color.lerp(targetPrimary, 0.065);
+          moonGlowMat.color.lerp(targetPrimary, 0.065);
+
+          smoothX += (pointerX - smoothX) * 0.06;
+          smoothY += (pointerY - smoothY) * 0.06;
+
+          const desiredTilt = THREE.MathUtils.degToRad(-18 + idx * 7.5);
+          smoothTiltAngle += (desiredTilt - smoothTiltAngle) * 0.06;
+          tiltPivot.rotation.z = smoothTiltAngle;
+
+          systemPivot.rotation.y = smoothX * 0.22 + smoothSeed * 0.55;
+          systemPivot.rotation.x = smoothY * 0.14;
+
+          if (!reducedMotion) {
+            planetMesh.rotation.y = elapsed * 0.18;
+            ringDisc.rotation.z = elapsed * 0.09;
+            const moonAngle = elapsed * 0.68 + idx * 1.2;
+            moonMesh.position.set(
+              Math.cos(moonAngle) * 1.66,
+              Math.sin(moonAngle) * 1.66,
+              0
+            );
+          } else {
+            moonMesh.position.set(1.66, 0, 0);
+          }
+
+          renderer.render(scene, camera);
+
+          if (!reducedMotion) {
+            rafId = window.requestAnimationFrame(render);
+          }
+        }
+
+        return {
+          setActive(nextActive: boolean) {
+            isActive = nextActive;
+            if (isActive && !rafId) {
+              rafId = window.requestAnimationFrame(render);
+            } else if (!isActive && rafId) {
+              window.cancelAnimationFrame(rafId);
+              rafId = 0;
+            }
+          },
+          dispose() {
+            if (rafId) window.cancelAnimationFrame(rafId);
+            unsubscribePointer();
+            resizeObserver.disconnect();
+            planetGeom.dispose();
+            planetMat.dispose();
+            ringDiscGeom.dispose();
+            ringDiscMat.dispose();
+            orbitTorusGeom.dispose();
+            orbitTorusMat.dispose();
+            moonGeom.dispose();
+            moonMat.dispose();
+            moonGlowGeom.dispose();
+            moonGlowMat.dispose();
+            disposeWebGLRenderer(renderer);
+          },
+        };
+      },
+    });
   }, []);
 
   return (
