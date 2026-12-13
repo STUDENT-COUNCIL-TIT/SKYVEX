@@ -53,13 +53,8 @@ export function VisorArtwork({
         strokeWidth="0.9"
       />
 
-      {/* Helmet Shell + Liquid Visor */}
-      <g
-        style={
-          liquidFilterId ? { filter: `url(#${liquidFilterId})` } : undefined
-        }
-        className="crew-visor-helmet-group"
-      >
+      {/* Helmet Shell + Reflective Visor */}
+      <g className="crew-visor-helmet-group">
         <path
           d="M34 99V66.5C34 56.9 37.8 47.7 44.5 40.9C51.3 34.1 60.5 30.3 70 30.3C79.5 30.3 88.7 34.1 95.5 40.9C102.2 47.7 106 56.9 106 66.5V99L91.4 109H48.6L34 99Z"
           fill={`url(#visorShell-${variant})`}

@@ -8,7 +8,6 @@ import { OrbitalPlanet } from "@/components/OrbitalPlanet";
 import { RegistrationButton } from "@/components/RegistrationButton";
 import { SpaceStarfield } from "@/components/SpaceStarfield";
 import { DecryptedText } from "@/components/crew/DecryptedText";
-import { useLiquidVisorFilter } from "@/components/crew/LiquidVisorFilter";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 import { OrbitalTracksCanvas } from "@/components/tracks/OrbitalTracksCanvas";
@@ -19,6 +18,8 @@ import {
   TRACKS_MARQUEE_ITEMS,
   type OrbitalTrackSpec,
 } from "@/data/orbitalTracks";
+import { useScrollMarquee } from "@/lib/useScrollMarquee";
+import { onIntroReady, prefersReducedMotion } from "@/lib/viewportSignals";
 
 const TRACKS_HEADLINE_LINES = [
   { text: "Choose your" },
@@ -29,20 +30,14 @@ interface TrackBentoCardProps {
   track: OrbitalTrackSpec;
   isSelected: boolean;
   maxTilt: number;
-  filterId: string;
   onSelect: () => void;
-  onHoverEnter: () => void;
-  onHoverLeave: () => void;
 }
 
 function TrackBentoCard({
   track,
   isSelected,
   maxTilt,
-  filterId,
   onSelect,
-  onHoverEnter,
-  onHoverLeave,
 }: TrackBentoCardProps) {
   return (
     <div className="track-bento-slot">
@@ -54,18 +49,13 @@ function TrackBentoCard({
         ariaPressed={isSelected}
         ariaLabel={`Track ${track.indexLabel}: ${track.title}`}
         onClick={onSelect}
-        onMouseEnter={onHoverEnter}
-        onMouseLeave={onHoverLeave}
         dataMagnetic
         className={`track-card-holo${
           track.featured ? " track-card--featured" : ""
         }`}
       >
         <div className="track-card-top-bar">
-          <div
-            className="track-planet-liquid-wrap"
-            style={{ filter: `url(#${filterId})` }}
-          >
+          <div className="track-planet-liquid-wrap">
             <OrbitalPlanet
               variant="track"
               sphereSrc={track.sphereSrc}
@@ -103,6 +93,8 @@ function TrackBentoCard({
                 className="track-icon"
                 src={track.iconSrc}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 aria-hidden="true"
               />
               <span className="track-index">{track.indexLabel}</span>
@@ -128,26 +120,21 @@ export function OrbitalTracksSection() {
   const marqueeTrackRef = useRef<HTMLDivElement>(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const { filterId, FilterSvg, triggerWave } = useLiquidVisorFilter(
-    "skyvex-track-ripple"
-  );
 
   const activeTrack = ORBITAL_TRACKS[activeIndex] ?? ORBITAL_TRACKS[0];
 
-  const handleSelectTrack = useCallback(
-    (index: number) => {
-      const normalized =
-        (index + ORBITAL_TRACKS.length) % ORBITAL_TRACKS.length;
-      setActiveIndex(normalized);
-      triggerWave(true);
-    },
-    [triggerWave]
-  );
+  useScrollMarquee(sectionRef, marqueeTrackRef, 30);
+
+  const handleSelectTrack = useCallback((index: number) => {
+    const normalized =
+      (index + ORBITAL_TRACKS.length) % ORBITAL_TRACKS.length;
+    setActiveIndex(normalized);
+  }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       section
         .querySelector(".crew-word-wrap--accent")
         ?.classList.add("is-lit");
@@ -156,112 +143,82 @@ export function OrbitalTracksSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      const headline = section.querySelector<HTMLElement>(".tracks-headline");
-      if (headline) {
-        gsap.from(headline.querySelectorAll(".crew-char"), {
-          yPercent: 112,
+    let ctx: gsap.Context | null = null;
+    const cancelIntro = onIntroReady(() => {
+      ctx = gsap.context(() => {
+        const headline = section.querySelector<HTMLElement>(".tracks-headline");
+        if (headline) {
+          gsap.from(headline.querySelectorAll(".crew-char"), {
+            yPercent: 112,
+            opacity: 0,
+            duration: 0.56,
+            stagger: 0.048,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: headline,
+              start: "top 88%",
+              once: true,
+              refreshPriority: -2,
+              onEnter: () => {
+                headline
+                  .querySelector(".crew-word-wrap--accent")
+                  ?.classList.add("is-lit");
+              },
+            },
+          });
+        }
+
+        gsap.from(".tracks-reveal-item", {
+          y: 26,
           opacity: 0,
-          duration: 0.62,
-          stagger: 0.015,
+          duration: 0.68,
+          stagger: 0.08,
           ease: "power3.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
-            trigger: headline,
+            trigger: section,
+            start: "top 82%",
+            once: true,
+            refreshPriority: -2,
+          },
+        });
+
+        gsap.from(".track-bento-slot", {
+          y: 30,
+          opacity: 0,
+          scale: 0.96,
+          duration: 0.66,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: "#theme-grid",
+            start: "top 86%",
+            once: true,
+            refreshPriority: -2,
+          },
+        });
+
+        gsap.from(".tracks-recognitions-shell", {
+          y: 26,
+          opacity: 0,
+          duration: 0.7,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: ".tracks-recognitions-shell",
             start: "top 88%",
             once: true,
             refreshPriority: -2,
-            invalidateOnRefresh: true,
-            onEnter: () => {
-              headline
-                .querySelector(".crew-word-wrap--accent")
-                ?.classList.add("is-lit");
-            },
           },
         });
-      }
-
-      gsap.from(".tracks-reveal-item", {
-        y: 26,
-        opacity: 0,
-        duration: 0.68,
-        stagger: 0.08,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: section,
-          start: "top 82%",
-          once: true,
-          refreshPriority: -2,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      gsap.from(".track-bento-slot", {
-        y: 30,
-        opacity: 0,
-        scale: 0.96,
-        duration: 0.66,
-        stagger: 0.08,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: "#theme-grid",
-          start: "top 86%",
-          once: true,
-          refreshPriority: -2,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      gsap.from(".tracks-recognitions-shell", {
-        y: 26,
-        opacity: 0,
-        duration: 0.7,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: ".tracks-recognitions-shell",
-          start: "top 88%",
-          once: true,
-          refreshPriority: -2,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      const marqueeEl = marqueeTrackRef.current;
-      if (marqueeEl) {
-        const marqueeTween = gsap.to(marqueeEl, {
-          xPercent: -50,
-          duration: 30,
-          ease: "none",
-          repeat: -1,
-        });
-
-        ScrollTrigger.create({
-          trigger: section,
-          start: "top bottom",
-          end: "bottom top",
-          refreshPriority: -2,
-          onUpdate: (self) => {
-            const vel = Math.abs(self.getVelocity());
-            const boost = Math.min(3.5, 1 + vel / 750);
-            gsap.to(marqueeTween, {
-              timeScale: boost,
-              duration: 0.35,
-              overwrite: true,
-            });
-          },
-          onLeave: () => marqueeTween.pause(),
-          onLeaveBack: () => marqueeTween.pause(),
-          onEnter: () => marqueeTween.resume(),
-          onEnterBack: () => marqueeTween.resume(),
-        });
-      }
-    }, section);
+      }, section);
+    });
 
     return () => {
-      ctx.revert();
+      cancelIntro();
+      ctx?.revert();
     };
   }, []);
 
@@ -272,7 +229,6 @@ export function OrbitalTracksSection() {
       className="band-midnight orbital-tracks-section"
       aria-labelledby="orbital-tracks-title"
     >
-      {FilterSvg}
 
       <SpaceStarfield className="tracks-starfield" />
       <div className="tracks-blueprint-grid" aria-hidden="true" />
@@ -413,10 +369,10 @@ export function OrbitalTracksSection() {
                 id={`track-inspector-panel-${activeTrack.id}`}
                 role="tabpanel"
                 className="tracks-inspector-panel"
-                initial={{ opacity: 0, y: 10, clipPath: "inset(0 8% 0 0)" }}
-                animate={{ opacity: 1, y: 0, clipPath: "inset(0 0% 0 0)" }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
                 <div className="tracks-inspector-head">
                   <div className="tracks-inspector-badge-group">
@@ -514,13 +470,7 @@ export function OrbitalTracksSection() {
                   track={track}
                   isSelected={idx === activeIndex}
                   maxTilt={7}
-                  filterId={filterId}
                   onSelect={() => handleSelectTrack(idx)}
-                  onHoverEnter={() => {
-                    setActiveIndex(idx);
-                    triggerWave(true);
-                  }}
-                  onHoverLeave={() => triggerWave(false)}
                 />
               ))}
             </div>
@@ -534,13 +484,7 @@ export function OrbitalTracksSection() {
                     track={track}
                     isSelected={idx === activeIndex}
                     maxTilt={8}
-                    filterId={filterId}
                     onSelect={() => handleSelectTrack(idx)}
-                    onHoverEnter={() => {
-                      setActiveIndex(idx);
-                      triggerWave(true);
-                    }}
-                    onHoverLeave={() => triggerWave(false)}
                   />
                 );
               })}

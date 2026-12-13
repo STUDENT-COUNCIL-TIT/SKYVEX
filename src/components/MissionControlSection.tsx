@@ -9,6 +9,8 @@ import { SpaceStarfield } from "@/components/SpaceStarfield";
 import { DecryptedText } from "@/components/crew/DecryptedText";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { MissionControlRadarCanvas } from "@/components/schedule/MissionControlRadarCanvas";
+import { useScrollMarquee } from "@/lib/useScrollMarquee";
+import { onIntroReady, prefersReducedMotion } from "@/lib/viewportSignals";
 
 const SCHEDULE_HEADLINE_LINES = [
   { text: "On-campus" },
@@ -30,10 +32,12 @@ export function MissionControlSection() {
   const marqueeTrackRef = useRef<HTMLDivElement>(null);
   const [activePhase, setActivePhase] = useState<ScheduleTabId>("build");
 
+  useScrollMarquee(sectionRef, marqueeTrackRef, 30);
+
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       section
         .querySelector(".crew-word-wrap--accent")
         ?.classList.add("is-lit");
@@ -42,96 +46,67 @@ export function MissionControlSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      const headline = section.querySelector<HTMLElement>(".schedule-headline");
-      if (headline) {
-        gsap.from(headline.querySelectorAll(".crew-char"), {
-          yPercent: 112,
+    let ctx: gsap.Context | null = null;
+    const cancelIntro = onIntroReady(() => {
+      ctx = gsap.context(() => {
+        const headline = section.querySelector<HTMLElement>(".schedule-headline");
+        if (headline) {
+          gsap.from(headline.querySelectorAll(".crew-char"), {
+            yPercent: 112,
+            opacity: 0,
+            duration: 0.56,
+            stagger: 0.048,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: headline,
+              start: "top 88%",
+              once: true,
+              refreshPriority: -5,
+              onEnter: () => {
+                headline
+                  .querySelector(".crew-word-wrap--accent")
+                  ?.classList.add("is-lit");
+              },
+            },
+          });
+        }
+
+        gsap.from(".schedule-reveal-item", {
+          y: 26,
           opacity: 0,
-          duration: 0.62,
-          stagger: 0.015,
+          duration: 0.68,
+          stagger: 0.08,
           ease: "power3.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
-            trigger: headline,
-            start: "top 88%",
+            trigger: section,
+            start: "top 82%",
             once: true,
             refreshPriority: -5,
-            invalidateOnRefresh: true,
-            onEnter: () => {
-              headline
-                .querySelector(".crew-word-wrap--accent")
-                ?.classList.add("is-lit");
-            },
           },
         });
-      }
 
-      gsap.from(".schedule-reveal-item", {
-        y: 26,
-        opacity: 0,
-        duration: 0.68,
-        stagger: 0.08,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: section,
-          start: "top 82%",
-          once: true,
-          refreshPriority: -5,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      gsap.from(".session-holo-row", {
-        y: 22,
-        opacity: 0,
-        duration: 0.58,
-        stagger: 0.07,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: ".sessions-holo-list",
-          start: "top 86%",
-          once: true,
-          refreshPriority: -5,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      const marqueeEl = marqueeTrackRef.current;
-      if (marqueeEl) {
-        const marqueeTween = gsap.to(marqueeEl, {
-          xPercent: -50,
-          duration: 30,
-          ease: "none",
-          repeat: -1,
-        });
-
-        ScrollTrigger.create({
-          trigger: section,
-          start: "top bottom",
-          end: "bottom top",
-          refreshPriority: -5,
-          onUpdate: (self) => {
-            const vel = Math.abs(self.getVelocity());
-            const boost = Math.min(3.4, 1 + vel / 750);
-            gsap.to(marqueeTween, {
-              timeScale: boost,
-              duration: 0.35,
-              overwrite: true,
-            });
+        gsap.from(".session-holo-row", {
+          y: 22,
+          opacity: 0,
+          duration: 0.58,
+          stagger: 0.07,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: ".sessions-holo-list",
+            start: "top 86%",
+            once: true,
+            refreshPriority: -5,
           },
-          onLeave: () => marqueeTween.pause(),
-          onLeaveBack: () => marqueeTween.pause(),
-          onEnter: () => marqueeTween.resume(),
-          onEnterBack: () => marqueeTween.resume(),
         });
-      }
-    }, section);
+      }, section);
+    });
 
     return () => {
-      ctx.revert();
+      cancelIntro();
+      ctx?.revert();
     };
   }, []);
 

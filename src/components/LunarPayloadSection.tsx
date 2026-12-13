@@ -6,11 +6,11 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useRef, useState } from "react";
 import { SpaceStarfield } from "@/components/SpaceStarfield";
 import { DecryptedText } from "@/components/crew/DecryptedText";
-import { useLiquidVisorFilter } from "@/components/crew/LiquidVisorFilter";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 import { LunarPayloadCanvas } from "@/components/prizes/LunarPayloadCanvas";
 import { SKYVEX_DATA } from "@/data/event";
+import { onIntroReady, prefersReducedMotion } from "@/lib/viewportSignals";
 
 interface PodiumSpec {
   readonly id: string;
@@ -78,16 +78,13 @@ export function LunarPayloadSection({
   const backdropRef = useRef<HTMLImageElement>(null);
 
   const [activeTierIdx, setActiveTierIdx] = useState(1);
-  const { filterId, FilterSvg, triggerWave } = useLiquidVisorFilter(
-    "skyvex-lunar-ripple"
-  );
 
   const activeTier = PODIUM_SPECS[activeTierIdx] ?? PODIUM_SPECS[1];
 
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       section
         .querySelector(".crew-word-wrap--accent")
         ?.classList.add("is-lit");
@@ -96,94 +93,97 @@ export function LunarPayloadSection({
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      if (backdropRef.current) {
-        gsap.fromTo(
-          backdropRef.current,
-          { y: 72, scale: 1.08 },
-          {
-            y: 0,
-            scale: 1,
-            ease: "none",
-            scrollTrigger: {
-              trigger: section,
-              start: "top 95%",
-              end: "center center",
-              scrub: 1,
-              refreshPriority: -7,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
-      }
+    let ctx: gsap.Context | null = null;
+    const cancelIntro = onIntroReady(() => {
+      ctx = gsap.context(() => {
+        if (backdropRef.current) {
+          gsap.fromTo(
+            backdropRef.current,
+            { y: 72, scale: 1.08 },
+            {
+              y: 0,
+              scale: 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: section,
+                start: "top 95%",
+                end: "center center",
+                scrub: 1,
+                refreshPriority: -7,
+                invalidateOnRefresh: true,
+              },
+            }
+          );
+        }
 
-      const headline = section.querySelector<HTMLElement>(".prizes-sub-headline");
-      if (headline) {
-        gsap.from(headline.querySelectorAll(".crew-char"), {
-          yPercent: 112,
+        const headline = section.querySelector<HTMLElement>(
+          ".prizes-sub-headline"
+        );
+        if (headline) {
+          gsap.from(headline.querySelectorAll(".crew-char"), {
+            yPercent: 112,
+            opacity: 0,
+            duration: 0.56,
+            stagger: 0.048,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: headline,
+              start: "top 88%",
+              once: true,
+              refreshPriority: -7,
+              onEnter: () => {
+                headline
+                  .querySelector(".crew-word-wrap--accent")
+                  ?.classList.add("is-lit");
+              },
+            },
+          });
+        }
+
+        const amountEl = amountRef.current;
+        if (amountEl) {
+          const counter = { value: 0 };
+          gsap.to(counter, {
+            value: 100000,
+            duration: 1.45,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: amountEl,
+              start: "top 88%",
+              once: true,
+              refreshPriority: -7,
+            },
+            onUpdate: () => {
+              const val = Math.round(counter.value);
+              amountEl.textContent = `₹${val.toLocaleString("en-IN")}`;
+            },
+            onComplete: () => {
+              amountEl.textContent = SKYVEX_DATA.prizePool;
+            },
+          });
+        }
+
+        gsap.from(".prizes-podium-slot", {
+          y: 36,
           opacity: 0,
-          duration: 0.62,
-          stagger: 0.018,
+          duration: 0.72,
+          stagger: 0.1,
           ease: "power3.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
-            trigger: headline,
-            start: "top 88%",
+            trigger: "#award-list",
+            start: "top 86%",
             once: true,
             refreshPriority: -7,
-            invalidateOnRefresh: true,
-            onEnter: () => {
-              headline
-                .querySelector(".crew-word-wrap--accent")
-                ?.classList.add("is-lit");
-            },
           },
         });
-      }
-
-      const amountEl = amountRef.current;
-      if (amountEl) {
-        const counter = { value: 0 };
-        gsap.to(counter, {
-          value: 100000,
-          duration: 1.45,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: amountEl,
-            start: "top 88%",
-            once: true,
-            refreshPriority: -7,
-            invalidateOnRefresh: true,
-          },
-          onUpdate: () => {
-            const val = Math.round(counter.value);
-            amountEl.textContent = `₹${val.toLocaleString("en-IN")}`;
-          },
-          onComplete: () => {
-            amountEl.textContent = SKYVEX_DATA.prizePool;
-          },
-        });
-      }
-
-      gsap.from(".prizes-podium-slot", {
-        y: 36,
-        opacity: 0,
-        duration: 0.72,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: "#award-list",
-          start: "top 86%",
-          once: true,
-          refreshPriority: -7,
-          invalidateOnRefresh: true,
-        },
-      });
-    }, section);
+      }, section);
+    });
 
     return () => {
-      ctx.revert();
+      cancelIntro();
+      ctx?.revert();
     };
   }, []);
 
@@ -194,7 +194,6 @@ export function LunarPayloadSection({
       className="prizes-band prizes-lunar-section"
       aria-labelledby="rewards-title"
     >
-      {FilterSvg}
 
       <SpaceStarfield className="prizes-starfield" />
 
@@ -298,15 +297,7 @@ export function LunarPayloadSection({
                     maxTilt={8}
                     ariaPressed={isSelected}
                     ariaLabel={`${tier.placeLabel} ${tier.title}: ${tier.amount}`}
-                    onClick={() => {
-                      setActiveTierIdx(idx);
-                      triggerWave(true);
-                    }}
-                    onMouseEnter={() => {
-                      setActiveTierIdx(idx);
-                      triggerWave(true);
-                    }}
-                    onMouseLeave={() => triggerWave(false)}
+                    onClick={() => setActiveTierIdx(idx)}
                     dataMagnetic
                     className={`podium-card podium-holo-card ${tier.variantClass}`}
                   >
@@ -345,10 +336,7 @@ export function LunarPayloadSection({
                           LOCKED
                         </motion.span>
                       ) : (
-                        <span
-                          className="podium-share-pill"
-                          style={{ filter: `url(#${filterId})` }}
-                        >
+                        <span className="podium-share-pill">
                           {tier.sharePct}%
                         </span>
                       )}

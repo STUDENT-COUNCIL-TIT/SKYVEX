@@ -10,7 +10,6 @@ import { RegistrationButton } from "@/components/RegistrationButton";
 import { SpaceStarfield } from "@/components/SpaceStarfield";
 import { CrewConstellationCanvas } from "@/components/crew/CrewConstellationCanvas";
 import { DecryptedText } from "@/components/crew/DecryptedText";
-import { useLiquidVisorFilter } from "@/components/crew/LiquidVisorFilter";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 import { VisorArtwork } from "@/components/crew/VisorArtwork";
@@ -29,21 +28,11 @@ const DIRECTORY_HEADLINE_LINES = [
   { text: "Mentors.", accentWord: "Mentors." },
 ] as const;
 
-function ClassifiedVisorCard({
-  slot,
-  filterId,
-  onWave,
-}: {
-  slot: ClassifiedSlotSpec;
-  filterId: string;
-  onWave: (entering: boolean) => void;
-}) {
+function ClassifiedVisorCard({ slot }: { slot: ClassifiedSlotSpec }) {
   return (
     <TiltedHoloCard
       accent={slot.accent}
       maxTilt={8}
-      onMouseEnter={() => onWave(true)}
-      onMouseLeave={() => onWave(false)}
       dataMagnetic
       className="crew-classified-card"
     >
@@ -61,7 +50,6 @@ function ClassifiedVisorCard({
         <VisorArtwork
           variant={slot.visorVariant}
           accent={slot.accent}
-          liquidFilterId={filterId}
         />
         <span className="crew-pod-scanline" aria-hidden="true" />
       </div>
@@ -88,10 +76,6 @@ export function JudgesMentorsExperience() {
 
   const [filter, setFilter] = useState<DirectoryFilter>("all");
   const [selectedBio, setSelectedBio] = useState<PersonProfile | null>(null);
-
-  const { filterId, FilterSvg, triggerWave } = useLiquidVisorFilter(
-    "skyvex-directory-ripple"
-  );
 
   const judges = SKYVEX_PEOPLE.filter(
     (profile) => profile.category.toLowerCase() === "judge"
@@ -143,8 +127,8 @@ export function JudgesMentorsExperience() {
       gsap.from(".crew-directory-hero .crew-char", {
         yPercent: 112,
         opacity: 0,
-        duration: 0.65,
-        stagger: 0.018,
+        duration: 0.56,
+        stagger: 0.048,
         ease: "power3.out",
         clearProps: "transform,opacity",
         onComplete: () => {
@@ -185,8 +169,6 @@ export function JudgesMentorsExperience() {
 
   return (
     <main ref={mainRef} id="main" className="crew-directory-main" tabIndex={-1}>
-      {FilterSvg}
-
       <section
         className="crew-directory-hero"
         aria-labelledby="directory-hero-title"
@@ -271,10 +253,7 @@ export function JudgesMentorsExperience() {
                         role="tab"
                         aria-selected={selected}
                         className={`crew-mode-tab${selected ? " is-selected" : ""}`}
-                        onClick={() => {
-                          setFilter(id);
-                          triggerWave(true);
-                        }}
+                        onClick={() => setFilter(id)}
                         data-magnetic="true"
                       >
                         {selected ? (
@@ -371,12 +350,7 @@ export function JudgesMentorsExperience() {
               <div className="crew-classified-wrapper" id="judges-grid">
                 <div className="crew-classified-grid">
                   {JUDGE_DOSSIER_SLOTS.map((slot) => (
-                    <ClassifiedVisorCard
-                      key={slot.id}
-                      slot={slot}
-                      filterId={filterId}
-                      onWave={triggerWave}
-                    />
+                    <ClassifiedVisorCard key={slot.id} slot={slot} />
                   ))}
                 </div>
                 <p className="crew-announcement-note">
@@ -429,12 +403,7 @@ export function JudgesMentorsExperience() {
               <div className="crew-classified-wrapper" id="mentors-grid">
                 <div className="crew-classified-grid">
                   {MENTOR_DOSSIER_SLOTS.map((slot) => (
-                    <ClassifiedVisorCard
-                      key={slot.id}
-                      slot={slot}
-                      filterId={filterId}
-                      onWave={triggerWave}
-                    />
+                    <ClassifiedVisorCard key={slot.id} slot={slot} />
                   ))}
                 </div>
                 <p className="crew-announcement-note">

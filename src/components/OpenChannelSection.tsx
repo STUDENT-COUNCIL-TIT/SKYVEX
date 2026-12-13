@@ -8,6 +8,7 @@ import { DecryptedText } from "@/components/crew/DecryptedText";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 import { SKYVEX_DATA } from "@/data/event";
+import { onIntroReady, prefersReducedMotion } from "@/lib/viewportSignals";
 
 const FAQ_HEADLINE_LINES = [
   { text: "Questions," },
@@ -20,7 +21,7 @@ export function OpenChannelSection() {
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       section
         .querySelector(".crew-word-wrap--accent")
         ?.classList.add("is-lit");
@@ -29,50 +30,52 @@ export function OpenChannelSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      const headline = section.querySelector<HTMLElement>(".faq-headline");
-      if (headline) {
-        gsap.from(headline.querySelectorAll(".crew-char"), {
-          yPercent: 112,
+    let ctx: gsap.Context | null = null;
+    const cancelIntro = onIntroReady(() => {
+      ctx = gsap.context(() => {
+        const headline = section.querySelector<HTMLElement>(".faq-headline");
+        if (headline) {
+          gsap.from(headline.querySelectorAll(".crew-char"), {
+            yPercent: 112,
+            opacity: 0,
+            duration: 0.56,
+            stagger: 0.048,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: headline,
+              start: "top 88%",
+              once: true,
+              refreshPriority: -10,
+              onEnter: () => {
+                headline
+                  .querySelector(".crew-word-wrap--accent")
+                  ?.classList.add("is-lit");
+              },
+            },
+          });
+        }
+
+        gsap.from(".faq-holo-item", {
+          y: 24,
           opacity: 0,
-          duration: 0.62,
-          stagger: 0.016,
+          duration: 0.6,
+          stagger: 0.08,
           ease: "power3.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
-            trigger: headline,
+            trigger: "#faq-list",
             start: "top 88%",
             once: true,
             refreshPriority: -10,
-            invalidateOnRefresh: true,
-            onEnter: () => {
-              headline
-                .querySelector(".crew-word-wrap--accent")
-                ?.classList.add("is-lit");
-            },
           },
         });
-      }
-
-      gsap.from(".faq-holo-item", {
-        y: 24,
-        opacity: 0,
-        duration: 0.6,
-        stagger: 0.08,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: "#faq-list",
-          start: "top 88%",
-          once: true,
-          refreshPriority: -10,
-          invalidateOnRefresh: true,
-        },
-      });
-    }, section);
+      }, section);
+    });
 
     return () => {
-      ctx.revert();
+      cancelIntro();
+      ctx?.revert();
     };
   }, []);
 

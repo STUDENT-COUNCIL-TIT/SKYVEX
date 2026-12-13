@@ -28,10 +28,9 @@
   z-index: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(49, 61, 116, 0.2) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(49, 61, 116, 0.2) 1px, transparent 1px);
+    linear-gradient(rgba(49, 61, 116, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(49, 61, 116, 0.12) 1px, transparent 1px);
   background-size: 72px 72px;
-  mask-image: radial-gradient(ellipse at 60% 42%, #000 0%, transparent 78%);
 }
 
 .partners-section-container {
@@ -59,8 +58,8 @@
   padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid rgba(47, 123, 255, 0.45);
-  background: rgba(11, 16, 48, 0.78);
-  backdrop-filter: blur(8px);
+  background: rgba(11, 16, 48, 0.92);
+  contain: layout style;
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 11px;

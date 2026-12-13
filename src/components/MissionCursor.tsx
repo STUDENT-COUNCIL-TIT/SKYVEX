@@ -79,6 +79,10 @@ export function MissionCursor() {
     let previewVisible = false;
     let webglFailed = false;
     let activeMagneticEl: HTMLElement | null = null;
+    let activeMagneticRect: DOMRect | null = null;
+    let quickMagneticX: gsap.QuickToFunc | null = null;
+    let quickMagneticY: gsap.QuickToFunc | null = null;
+    let lastOverTarget: EventTarget | null = null;
     let rafId = 0;
 
     // Lazy-initialized Three.js circular preview shader (mounted only on first media hover)
@@ -158,6 +162,9 @@ export function MissionCursor() {
       if (activeMagneticEl && !activeMagneticEl.isConnected) {
         gsap.killTweensOf(activeMagneticEl);
         activeMagneticEl = null;
+        activeMagneticRect = null;
+        quickMagneticX = null;
+        quickMagneticY = null;
         reticle?.classList.remove("is-locked", "is-hover", "is-pressed");
       }
     }
@@ -254,18 +261,13 @@ export function MissionCursor() {
       clearDetachedMagnetic();
       revealAt(event.clientX, event.clientY);
 
-      if (activeMagneticEl) {
-        const rect = activeMagneticEl.getBoundingClientRect();
-        const cx = rect.left + rect.width * 0.5;
-        const cy = rect.top + rect.height * 0.5;
+      if (activeMagneticEl && activeMagneticRect && quickMagneticX && quickMagneticY) {
+        const cx = activeMagneticRect.left + activeMagneticRect.width * 0.5;
+        const cy = activeMagneticRect.top + activeMagneticRect.height * 0.5;
         const dx = Math.max(-14, Math.min(14, (pointerX - cx) * 0.28));
         const dy = Math.max(-10, Math.min(10, (pointerY - cy) * 0.28));
-        gsap.to(activeMagneticEl, {
-          x: dx,
-          y: dy,
-          duration: 0.28,
-          ease: "power2.out",
-        });
+        quickMagneticX(dx);
+        quickMagneticY(dy);
       }
     }
 
@@ -277,6 +279,8 @@ export function MissionCursor() {
 
     function handlePointerOver(event: PointerEvent) {
       if (!isEnabled || event.pointerType === "touch") return;
+      if (event.target === lastOverTarget) return;
+      lastOverTarget = event.target;
       clearDetachedMagnetic();
       revealAt(event.clientX, event.clientY);
 
@@ -291,11 +295,20 @@ export function MissionCursor() {
           gsap.to(activeMagneticEl, {
             x: 0,
             y: 0,
-            duration: 0.48,
-            ease: "elastic.out(1, 0.42)",
+            duration: 0.42,
+            ease: "elastic.out(1, 0.45)",
           });
         }
         activeMagneticEl = magnetic;
+        activeMagneticRect = magnetic.getBoundingClientRect();
+        quickMagneticX = gsap.quickTo(magnetic, "x", {
+          duration: 0.26,
+          ease: "power2.out",
+        });
+        quickMagneticY = gsap.quickTo(magnetic, "y", {
+          duration: 0.26,
+          ease: "power2.out",
+        });
         reticle?.classList.add("is-locked");
       }
 
@@ -317,6 +330,7 @@ export function MissionCursor() {
 
     function handlePointerOut(event: PointerEvent) {
       if (!isEnabled || event.pointerType === "touch") return;
+      lastOverTarget = null;
       clearDetachedMagnetic();
 
       const target = event.target as HTMLElement | null;
@@ -332,10 +346,13 @@ export function MissionCursor() {
         gsap.to(activeMagneticEl, {
           x: 0,
           y: 0,
-          duration: 0.55,
-          ease: "elastic.out(1, 0.42)",
+          duration: 0.48,
+          ease: "elastic.out(1, 0.45)",
         });
         activeMagneticEl = null;
+        activeMagneticRect = null;
+        quickMagneticX = null;
+        quickMagneticY = null;
         reticle?.classList.remove("is-locked");
       }
 
@@ -357,6 +374,7 @@ export function MissionCursor() {
 
     function handleWindowLeave() {
       hasMoved = false;
+      lastOverTarget = null;
       rootEl?.classList.remove("is-visible");
       reticle?.classList.remove("is-hover", "is-locked", "is-pressed");
       hidePreview();
@@ -367,6 +385,9 @@ export function MissionCursor() {
           gsap.killTweensOf(activeMagneticEl);
         }
         activeMagneticEl = null;
+        activeMagneticRect = null;
+        quickMagneticX = null;
+        quickMagneticY = null;
       }
     }
 

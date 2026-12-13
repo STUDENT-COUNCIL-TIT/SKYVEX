@@ -9,7 +9,6 @@ import { PeopleCarousel } from "@/components/PeopleCarousel";
 import { SpaceStarfield } from "@/components/SpaceStarfield";
 import { CrewConstellationCanvas } from "@/components/crew/CrewConstellationCanvas";
 import { DecryptedText } from "@/components/crew/DecryptedText";
-import { useLiquidVisorFilter } from "@/components/crew/LiquidVisorFilter";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 import { VisorArtwork } from "@/components/crew/VisorArtwork";
@@ -20,6 +19,8 @@ import {
   type CrewModeId,
 } from "@/data/crewManifest";
 import { SKYVEX_PEOPLE } from "@/data/people";
+import { useScrollMarquee } from "@/lib/useScrollMarquee";
+import { onIntroReady, prefersReducedMotion } from "@/lib/viewportSignals";
 
 const MODE_ORDER: readonly CrewModeId[] = ["judges", "mentors", "checkpoints"];
 
@@ -36,40 +37,30 @@ export function CrewManifestSection() {
   const [activeMode, setActiveMode] = useState<CrewModeId>("judges");
   const [focusedPodIdx, setFocusedPodIdx] = useState(0);
 
-  const { filterId, FilterSvg, triggerWave } = useLiquidVisorFilter(
-    "skyvex-crew-ripple"
-  );
-
   const hasPeople = SKYVEX_PEOPLE.length > 0;
   const hasFeaturedPeople = SKYVEX_PEOPLE.some((profile) => profile.featured);
   const activeDeck = CREW_MODE_DECKS[activeMode];
   const activePod = VISOR_PODS[focusedPodIdx] ?? VISOR_PODS[0];
 
-  const handleModeSelect = useCallback(
-    (mode: CrewModeId) => {
-      setActiveMode(mode);
-      const podMatch = VISOR_PODS.findIndex((pod) => pod.mode === mode);
-      if (podMatch >= 0) setFocusedPodIdx(podMatch);
-      triggerWave(true);
-    },
-    [triggerWave]
-  );
+  useScrollMarquee(sectionRef, marqueeTrackRef, 28);
 
-  const handlePodSelect = useCallback(
-    (index: number) => {
-      const normalized = (index + VISOR_PODS.length) % VISOR_PODS.length;
-      setFocusedPodIdx(normalized);
-      const pod = VISOR_PODS[normalized];
-      if (pod) setActiveMode(pod.mode);
-      triggerWave(true);
-    },
-    [triggerWave]
-  );
+  const handleModeSelect = useCallback((mode: CrewModeId) => {
+    setActiveMode(mode);
+    const podMatch = VISOR_PODS.findIndex((pod) => pod.mode === mode);
+    if (podMatch >= 0) setFocusedPodIdx(podMatch);
+  }, []);
+
+  const handlePodSelect = useCallback((index: number) => {
+    const normalized = (index + VISOR_PODS.length) % VISOR_PODS.length;
+    setFocusedPodIdx(normalized);
+    const pod = VISOR_PODS[normalized];
+    if (pod) setActiveMode(pod.mode);
+  }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       section
         .querySelector(".crew-word-wrap--accent")
         ?.classList.add("is-lit");
@@ -78,97 +69,68 @@ export function CrewManifestSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      const headline = section.querySelector<HTMLElement>(".crew-headline");
-      if (headline) {
-        gsap.from(headline.querySelectorAll(".crew-char"), {
-          yPercent: 112,
+    let ctx: gsap.Context | null = null;
+    const cancelIntro = onIntroReady(() => {
+      ctx = gsap.context(() => {
+        const headline = section.querySelector<HTMLElement>(".crew-headline");
+        if (headline) {
+          gsap.from(headline.querySelectorAll(".crew-char"), {
+            yPercent: 112,
+            opacity: 0,
+            duration: 0.56,
+            stagger: 0.048,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: headline,
+              start: "top 88%",
+              once: true,
+              refreshPriority: -1,
+              onEnter: () => {
+                headline
+                  .querySelector(".crew-word-wrap--accent")
+                  ?.classList.add("is-lit");
+              },
+            },
+          });
+        }
+
+        gsap.from(".crew-reveal-item", {
+          y: 26,
           opacity: 0,
-          duration: 0.62,
-          stagger: 0.015,
+          duration: 0.68,
+          stagger: 0.09,
           ease: "power3.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
-            trigger: headline,
-            start: "top 88%",
+            trigger: section,
+            start: "top 82%",
             once: true,
             refreshPriority: -1,
-            invalidateOnRefresh: true,
-            onEnter: () => {
-              headline
-                .querySelector(".crew-word-wrap--accent")
-                ?.classList.add("is-lit");
-            },
           },
         });
-      }
 
-      gsap.from(".crew-reveal-item", {
-        y: 26,
-        opacity: 0,
-        duration: 0.68,
-        stagger: 0.09,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: section,
-          start: "top 82%",
-          once: true,
-          refreshPriority: -1,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      gsap.from(".crew-pod-slot", {
-        y: 34,
-        opacity: 0,
-        scale: 0.94,
-        duration: 0.72,
-        stagger: 0.11,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: ".crew-holo-stage",
-          start: "top 85%",
-          once: true,
-          refreshPriority: -1,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      const marqueeEl = marqueeTrackRef.current;
-      if (marqueeEl) {
-        const marqueeTween = gsap.to(marqueeEl, {
-          xPercent: -50,
-          duration: 28,
-          ease: "none",
-          repeat: -1,
-        });
-
-        ScrollTrigger.create({
-          trigger: section,
-          start: "top bottom",
-          end: "bottom top",
-          refreshPriority: -1,
-          onUpdate: (self) => {
-            const vel = Math.abs(self.getVelocity());
-            const boost = Math.min(3.4, 1 + vel / 750);
-            gsap.to(marqueeTween, {
-              timeScale: boost,
-              duration: 0.35,
-              overwrite: true,
-            });
+        gsap.from(".crew-pod-slot", {
+          y: 34,
+          opacity: 0,
+          scale: 0.94,
+          duration: 0.72,
+          stagger: 0.11,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: ".crew-holo-stage",
+            start: "top 85%",
+            once: true,
+            refreshPriority: -1,
           },
-          onLeave: () => marqueeTween.pause(),
-          onLeaveBack: () => marqueeTween.pause(),
-          onEnter: () => marqueeTween.resume(),
-          onEnterBack: () => marqueeTween.resume(),
         });
-      }
-    }, section);
+      }, section);
+    });
 
     return () => {
-      ctx.revert();
+      cancelIntro();
+      ctx?.revert();
     };
   }, []);
 
@@ -179,7 +141,6 @@ export function CrewManifestSection() {
       className="band-surface crew-manifest-section"
       aria-labelledby="people-preview-title"
     >
-      {FilterSvg}
 
       <SpaceStarfield className="crew-starfield" />
       <div className="crew-blueprint-grid" aria-hidden="true" />
@@ -282,10 +243,10 @@ export function CrewManifestSection() {
                   id={`crew-panel-${activeDeck.id}`}
                   role="tabpanel"
                   className="crew-dossier-card"
-                  initial={{ opacity: 0, y: 10, clipPath: "inset(0 8% 0 0)" }}
-                  animate={{ opacity: 1, y: 0, clipPath: "inset(0 0% 0 0)" }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <div className="crew-dossier-head">
                     <span className="crew-dossier-badge">{activeDeck.status}</span>
@@ -353,11 +314,6 @@ export function CrewManifestSection() {
                         ariaPressed={isFocused}
                         ariaLabel={`${pod.roleTitle} — ${pod.statusLabel}`}
                         onClick={() => handlePodSelect(idx)}
-                        onMouseEnter={() => {
-                          setFocusedPodIdx(idx);
-                          triggerWave(true);
-                        }}
-                        onMouseLeave={() => triggerWave(false)}
                         dataMagnetic
                         className="crew-visor-pod"
                       >
@@ -374,7 +330,6 @@ export function CrewManifestSection() {
                           <VisorArtwork
                             variant={pod.visorVariant}
                             accent={pod.accent}
-                            liquidFilterId={filterId}
                           />
                           <span className="crew-pod-scanline" aria-hidden="true" />
                         </div>

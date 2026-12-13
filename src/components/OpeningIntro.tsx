@@ -2,6 +2,7 @@
 
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
+import { notifyIntroComplete } from "@/lib/viewportSignals";
 
 const VIDEO_PRELOADER_SRC =
   "/video%20preloader/Rocket_launching_into_space_74190a98_t0-6.6_1080p%20(1).mp4";
@@ -92,12 +93,25 @@ export function OpeningIntro() {
       video?.removeEventListener("error", handleVideoError);
     }
 
+    function releaseVideoBuffers() {
+      if (!video) return;
+      try {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      } catch {
+        // Ignore teardown issues during navigation
+      }
+    }
+
     function finishSequence(focusMain = false) {
       clearTimers();
       detachListeners();
+      releaseVideoBuffers();
       intro?.setAttribute("aria-hidden", "true");
       restoreRegionsAndBody();
       root.classList.remove("opening-intro-pending");
+      notifyIntroComplete();
       if (!cleanedUp) {
         setRemoved(true);
         if (focusMain) mainContent?.focus({ preventScroll: true });
@@ -212,7 +226,7 @@ export function OpeningIntro() {
           },
         });
 
-        // 1. Fade video and Skip control cleanly into pure #000000 black.
+        // 1. Fade video and Skip control cleanly into pure #000000 black (opacity-only keeps HW video overlay).
         tl.to(
           skipButton,
           {
@@ -226,8 +240,7 @@ export function OpeningIntro() {
             stage,
             {
               opacity: 0,
-              scale: 0.95,
-              duration: 0.54 * k,
+              duration: 0.48 * k,
               ease: "power2.inOut",
             },
             0
@@ -237,7 +250,7 @@ export function OpeningIntro() {
               video?.pause();
             },
             [],
-            0.55 * k
+            0.5 * k
           );
 
         // 2. Brief pure-black hold, then fade black out as landing Hero animates in.
@@ -438,10 +451,18 @@ export function OpeningIntro() {
     document.body.classList.add("opening-intro-playing");
 
     if (!closing && !cleanedUp) {
-      video.currentTime = 0;
+      if (!video.getAttribute("src")) {
+        video.setAttribute("src", VIDEO_PRELOADER_SRC);
+      }
+      if (video.currentTime > 0.1) {
+        video.currentTime = 0;
+      }
       const playPromise = video.play();
       if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
+        playPromise.catch((error: unknown) => {
+          const errName =
+            error instanceof DOMException ? error.name : undefined;
+          if (errName === "AbortError") return;
           if (!cleanedUp && !closing) {
             runFadeToBlackAndReveal(true);
           }
@@ -453,7 +474,7 @@ export function OpeningIntro() {
       if (!hasProgressed && video.paused && !closing) {
         runFadeToBlackAndReveal(true);
       }
-    }, 3500);
+    }, 5000);
 
     maxDurationTimer = window.setTimeout(() => {
       if (!closing) {
@@ -473,6 +494,7 @@ export function OpeningIntro() {
       cleanedUp = true;
       clearTimers();
       detachListeners();
+      video.pause();
       ctx.revert();
       intro.setAttribute("aria-hidden", "true");
       restoreRegionsAndBody();

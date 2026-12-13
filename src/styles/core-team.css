@@ -56,10 +56,9 @@ body.core-team-page {
   inset: 0;
   z-index: -2;
   background-image:
-    linear-gradient(rgba(49, 61, 116, .25) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(49, 61, 116, .25) 1px, transparent 1px);
+    linear-gradient(rgba(49, 61, 116, .14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(49, 61, 116, .14) 1px, transparent 1px);
   background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse at 68% 50%, #000 0, transparent 78%);
 }
 
 .team-intro::after {

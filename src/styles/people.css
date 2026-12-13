@@ -11,6 +11,7 @@
 
 .crew-manifest-section {
   position: relative;
+  z-index: 3;
   overflow-x: clip;
   background:
     radial-gradient(circle at 78% 28%, rgba(47, 123, 255, 0.2), transparent 48%),
@@ -37,10 +38,9 @@
   z-index: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(49, 61, 116, 0.22) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(49, 61, 116, 0.22) 1px, transparent 1px);
+    linear-gradient(rgba(49, 61, 116, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(49, 61, 116, 0.12) 1px, transparent 1px);
   background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse at 68% 46%, #000 0%, transparent 78%);
 }
 
 .crew-manifest-container {
@@ -68,8 +68,8 @@
   padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid rgba(255, 138, 61, 0.42);
-  background: rgba(5, 6, 15, 0.72);
-  backdrop-filter: blur(8px);
+  background: rgba(5, 6, 15, 0.9);
+  contain: layout style;
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 11px;
@@ -151,7 +151,6 @@
 
 .crew-char {
   display: inline-block;
-  will-change: transform, opacity;
 }
 
 .crew-word-wrap--accent {
@@ -237,8 +236,7 @@
   padding: 5px;
   border-radius: 999px;
   border: 1px solid rgba(49, 61, 116, 0.85);
-  background: rgba(5, 6, 15, 0.78);
-  backdrop-filter: blur(10px);
+  background: rgba(5, 6, 15, 0.92);
   width: fit-content;
   max-width: 100%;
 }
@@ -293,10 +291,9 @@
   border: 1px solid rgba(49, 61, 116, 0.85);
   background: linear-gradient(
     155deg,
-    rgba(18, 25, 69, 0.88),
-    rgba(5, 6, 15, 0.9)
+    rgba(18, 25, 69, 0.94),
+    rgba(5, 6, 15, 0.96)
   );
-  backdrop-filter: blur(12px);
 }
 
 .crew-dossier-head {
@@ -424,15 +421,14 @@
 
 .crew-constellation-glow {
   position: absolute;
-  inset: 14%;
+  inset: 10%;
   border-radius: 50%;
   background: radial-gradient(
     circle,
     rgba(47, 123, 255, 0.28) 0%,
-    rgba(91, 60, 255, 0.12) 45%,
-    transparent 74%
+    rgba(91, 60, 255, 0.12) 48%,
+    transparent 78%
   );
-  filter: blur(8px);
 }
 
 .crew-constellation-canvas {
@@ -489,20 +485,31 @@
   justify-self: center;
 }
 
-/* TiltedHoloCard — React Bits 3D Spotlight + Shery-inspired Sheen */
+/* TiltedHoloCard — GPU-only 3D Tilt + Spotlight + Sheen */
 .tilted-holo-card {
   position: relative;
   border-radius: 22px;
   border: 1px solid rgba(49, 61, 116, 0.82);
   background: linear-gradient(
     155deg,
-    rgba(18, 25, 69, 0.86),
-    rgba(5, 6, 15, 0.92)
+    rgba(18, 25, 69, 0.94),
+    rgba(5, 6, 15, 0.96)
   );
-  backdrop-filter: blur(12px);
   overflow: hidden;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  contain: layout style;
+  transform: perspective(960px) rotateX(var(--holo-rx, 0deg)) rotateY(var(--holo-ry, 0deg)) scale(var(--holo-scale, 1));
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tilted-holo-card.is-tilting {
   will-change: transform;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.08s linear;
 }
 
 .tilted-holo-card[role="button"] {
@@ -741,8 +748,8 @@
   padding: 12px 16px;
   border-radius: 16px;
   border: 1px solid rgba(49, 61, 116, 0.78);
-  background: rgba(5, 6, 15, 0.82);
-  backdrop-filter: blur(12px);
+  background: rgba(5, 6, 15, 0.94);
+  contain: layout style;
 }
 
 .crew-dock-index {
@@ -1255,8 +1262,7 @@ body.judges-mentors-page {
   padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid rgba(49, 61, 116, 0.85);
-  background: rgba(5, 6, 15, 0.84);
-  backdrop-filter: blur(8px);
+  background: rgba(5, 6, 15, 0.94);
   white-space: nowrap;
   font-family: var(--font-body);
   font-weight: 600;

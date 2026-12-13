@@ -7,10 +7,11 @@ import { useEffect, useRef, useState } from "react";
 import { RegistrationButton } from "@/components/RegistrationButton";
 import { SpaceStarfield } from "@/components/SpaceStarfield";
 import { DecryptedText } from "@/components/crew/DecryptedText";
-import { useLiquidVisorFilter } from "@/components/crew/LiquidVisorFilter";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 import { CREW_JUDGING_CRITERIA } from "@/data/crewManifest";
+import { useScrollMarquee } from "@/lib/useScrollMarquee";
+import { onIntroReady, prefersReducedMotion } from "@/lib/viewportSignals";
 
 const PROTOCOL_HEADLINE_LINES = [
   { text: "Judging, rules" },
@@ -120,9 +121,8 @@ export function FlightProtocolSection() {
 
   const [ruleFilter, setRuleFilter] = useState<RuleFilter>("all");
   const [activeStepIdx, setActiveStepIdx] = useState(0);
-  const { filterId, FilterSvg, triggerWave } = useLiquidVisorFilter(
-    "skyvex-protocol-ripple"
-  );
+
+  useScrollMarquee(sectionRef, marqueeTrackRef, 30);
 
   const visibleRules =
     ruleFilter === "all"
@@ -132,7 +132,7 @@ export function FlightProtocolSection() {
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       section
         .querySelector(".crew-word-wrap--accent")
         ?.classList.add("is-lit");
@@ -141,115 +141,86 @@ export function FlightProtocolSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      const headline = section.querySelector<HTMLElement>(".protocol-headline");
-      if (headline) {
-        gsap.from(headline.querySelectorAll(".crew-char"), {
-          yPercent: 112,
+    let ctx: gsap.Context | null = null;
+    const cancelIntro = onIntroReady(() => {
+      ctx = gsap.context(() => {
+        const headline = section.querySelector<HTMLElement>(".protocol-headline");
+        if (headline) {
+          gsap.from(headline.querySelectorAll(".crew-char"), {
+            yPercent: 112,
+            opacity: 0,
+            duration: 0.56,
+            stagger: 0.048,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: headline,
+              start: "top 88%",
+              once: true,
+              refreshPriority: -6,
+              onEnter: () => {
+                headline
+                  .querySelector(".crew-word-wrap--accent")
+                  ?.classList.add("is-lit");
+              },
+            },
+          });
+        }
+
+        gsap.from(".protocol-criteria-slot", {
+          y: 26,
           opacity: 0,
           duration: 0.62,
-          stagger: 0.014,
+          stagger: 0.06,
           ease: "power3.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
-            trigger: headline,
-            start: "top 88%",
+            trigger: ".protocol-criteria-grid",
+            start: "top 86%",
             once: true,
             refreshPriority: -6,
-            invalidateOnRefresh: true,
-            onEnter: () => {
-              headline
-                .querySelector(".crew-word-wrap--accent")
-                ?.classList.add("is-lit");
-            },
           },
         });
-      }
 
-      gsap.from(".protocol-criteria-slot", {
-        y: 26,
-        opacity: 0,
-        duration: 0.62,
-        stagger: 0.06,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: ".protocol-criteria-grid",
-          start: "top 86%",
-          once: true,
-          refreshPriority: -6,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      gsap.from(".protocol-reveal-block", {
-        y: 26,
-        opacity: 0,
-        duration: 0.68,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: ".protocol-rules-split",
-          start: "top 86%",
-          once: true,
-          refreshPriority: -6,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      if (pathwayBarRef.current) {
-        gsap.fromTo(
-          pathwayBarRef.current,
-          { scaleX: 0 },
-          {
-            scaleX: 1,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".protocol-pathway-wrap",
-              start: "top 88%",
-              end: "top 45%",
-              scrub: 0.85,
-              refreshPriority: -6,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
-      }
-
-      const marqueeEl = marqueeTrackRef.current;
-      if (marqueeEl) {
-        const marqueeTween = gsap.to(marqueeEl, {
-          xPercent: -50,
-          duration: 30,
-          ease: "none",
-          repeat: -1,
-        });
-
-        ScrollTrigger.create({
-          trigger: section,
-          start: "top bottom",
-          end: "bottom top",
-          refreshPriority: -6,
-          onUpdate: (self) => {
-            const vel = Math.abs(self.getVelocity());
-            const boost = Math.min(3.4, 1 + vel / 750);
-            gsap.to(marqueeTween, {
-              timeScale: boost,
-              duration: 0.35,
-              overwrite: true,
-            });
+        gsap.from(".protocol-reveal-block", {
+          y: 26,
+          opacity: 0,
+          duration: 0.68,
+          stagger: 0.1,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: ".protocol-rules-split",
+            start: "top 86%",
+            once: true,
+            refreshPriority: -6,
           },
-          onLeave: () => marqueeTween.pause(),
-          onLeaveBack: () => marqueeTween.pause(),
-          onEnter: () => marqueeTween.resume(),
-          onEnterBack: () => marqueeTween.resume(),
         });
-      }
-    }, section);
+
+        if (pathwayBarRef.current) {
+          gsap.fromTo(
+            pathwayBarRef.current,
+            { scaleX: 0 },
+            {
+              scaleX: 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: ".protocol-pathway-wrap",
+                start: "top 88%",
+                end: "top 45%",
+                scrub: 0.85,
+                refreshPriority: -6,
+                invalidateOnRefresh: true,
+              },
+            }
+          );
+        }
+      }, section);
+    });
 
     return () => {
-      ctx.revert();
+      cancelIntro();
+      ctx?.revert();
     };
   }, []);
 
@@ -260,7 +231,6 @@ export function FlightProtocolSection() {
       className="band-midnight protocol-section"
       aria-labelledby="protocol-title"
     >
-      {FilterSvg}
 
       <SpaceStarfield className="protocol-starfield" />
       <div className="protocol-blueprint-grid" aria-hidden="true" />
@@ -340,10 +310,7 @@ export function FlightProtocolSection() {
                     role="tab"
                     aria-selected={selected}
                     className={`crew-mode-tab${selected ? " is-selected" : ""}`}
-                    onClick={() => {
-                      setRuleFilter(id);
-                      triggerWave(true);
-                    }}
+                    onClick={() => setRuleFilter(id)}
                     data-magnetic="true"
                   >
                     {selected ? (
@@ -366,15 +333,14 @@ export function FlightProtocolSection() {
 
           <div className="rules-split protocol-rules-split">
             <ol className="rule-list protocol-rule-list">
-              <AnimatePresence mode="popLayout">
+              <AnimatePresence mode="wait">
                 {visibleRules.map((rule) => (
                   <motion.li
                     key={rule.num}
-                    layout
-                    initial={{ opacity: 0, y: 8 }}
+                    initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.25 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2 }}
                     className="protocol-rule-row"
                   >
                     <span className="rule-num">{rule.num}</span>
@@ -391,14 +357,9 @@ export function FlightProtocolSection() {
               <TiltedHoloCard
                 accent="#ff8a3d"
                 maxTilt={6}
-                onMouseEnter={() => triggerWave(true)}
-                onMouseLeave={() => triggerWave(false)}
                 className="rulebook-card protocol-vault-card"
               >
-                <span
-                  className="protocol-vault-badge"
-                  style={{ filter: `url(#${filterId})` }}
-                >
+                <span className="protocol-vault-badge">
                   OFFICIAL RULEBOOK
                 </span>
                 <strong>Full rulebook coming soon</strong>

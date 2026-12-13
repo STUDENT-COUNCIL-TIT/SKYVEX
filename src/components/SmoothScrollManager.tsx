@@ -4,6 +4,12 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import {
+  isIntroBlocking,
+  onIntroReady,
+  prefersReducedMotion,
+  setAboutMissionProgress,
+} from "@/lib/viewportSignals";
 
 interface LocomotiveScrollLike {
   start: () => void;
@@ -27,16 +33,13 @@ export function SmoothScrollManager() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-
-    if (prefersReducedMotion) {
+    if (prefersReducedMotion()) {
       return;
     }
 
     gsap.registerPlugin(ScrollTrigger);
-    gsap.ticker.lagSmoothing(0);
+    ScrollTrigger.config({ ignoreMobileResize: true });
+    gsap.ticker.lagSmoothing(500, 33);
 
     let locomotive: LocomotiveScrollLike | null = null;
     let isDisposed = false;
@@ -49,21 +52,13 @@ export function SmoothScrollManager() {
     const gsapCtx = gsap.context(() => {}, mainElement ?? undefined);
     let scrollMm: gsap.MatchMedia | null = null;
 
-    let bodyObserver: MutationObserver | null = null;
-    let htmlObserver: MutationObserver | null = null;
+    let bodyClassObserver: MutationObserver | null = null;
     let contentResizeObserver: ResizeObserver | null = null;
-
-    function isIntroActive() {
-      return (
-        document.body.classList.contains("opening-intro-playing") ||
-        document.documentElement.classList.contains("opening-intro-pending")
-      );
-    }
 
     function syncScrollLock() {
       if (!locomotive) return;
       const locked =
-        isIntroActive() ||
+        isIntroBlocking() ||
         document.body.classList.contains("menu-open") ||
         Boolean(document.querySelector("dialog[open]"));
 
@@ -71,11 +66,6 @@ export function SmoothScrollManager() {
         locomotive.stop();
       } else {
         locomotive.start();
-        if (!journeyInitialized) {
-          setupScrollJourney();
-        }
-        ScrollTrigger.sort();
-        ScrollTrigger.refresh();
       }
     }
 
@@ -102,7 +92,7 @@ export function SmoothScrollManager() {
       if (hash === "#top") {
         event.preventDefault();
         locomotive.scrollTo(0, {
-          duration: 1.35,
+          duration: 1.05,
           easing: LIQUID_EASE,
         });
         return;
@@ -114,7 +104,7 @@ export function SmoothScrollManager() {
       event.preventDefault();
       if (hash === "#about" && aboutPinTrigger) {
         locomotive.scrollTo(aboutPinTrigger.start + 4, {
-          duration: 1.25,
+          duration: 1.0,
           easing: LIQUID_EASE,
         });
         return;
@@ -122,7 +112,7 @@ export function SmoothScrollManager() {
 
       locomotive.scrollTo(section, {
         offset: -80,
-        duration: 1.35,
+        duration: 1.05,
         easing: LIQUID_EASE,
       });
     }
@@ -145,7 +135,7 @@ export function SmoothScrollManager() {
             Math.min(aboutPinTrigger.end - 8, targetY)
           ),
           {
-            duration: 1.05,
+            duration: 0.85,
             easing: LIQUID_EASE,
           }
         );
@@ -158,7 +148,7 @@ export function SmoothScrollManager() {
       if (targetCard) {
         locomotive.scrollTo(targetCard, {
           offset: -108,
-          duration: 1.05,
+          duration: 0.85,
           easing: LIQUID_EASE,
         });
       }
@@ -169,7 +159,6 @@ export function SmoothScrollManager() {
       journeyInitialized = true;
       if (pathname !== "/") return;
 
-      // MatchMedia isolates pinned desktop departure cleanly from narrow mobile viewports.
       scrollMm = gsap.matchMedia();
 
       scrollMm.add("(min-width: 901px)", () => {
@@ -177,13 +166,15 @@ export function SmoothScrollManager() {
           ".hero-cosmic-stage"
         );
         if (heroSection) {
+          // Pin cleanly at bottom of 80px sticky header so Hero never collides with #figures-bar
           const heroDeparture = gsap.timeline({
             scrollTrigger: {
               trigger: heroSection,
-              start: "top top",
-              end: "+=68%",
+              start: "top 80px",
+              end: "+=48%",
               pin: true,
-              scrub: 1.05,
+              pinSpacing: true,
+              scrub: 0.55,
               anticipatePin: 1,
             },
           });
@@ -191,38 +182,37 @@ export function SmoothScrollManager() {
           heroDeparture
             .to(
               ".hero-hud-container",
-              { y: -72, opacity: 0.12, ease: "none" },
+              { y: -56, opacity: 0.14, ease: "none" },
               0
             )
             .to(
               ".hero-earth-layer",
-              { scale: 1.18, xPercent: 4, yPercent: 8, ease: "none" },
+              { scale: 1.12, xPercent: 3, yPercent: 5, ease: "none" },
               0
             )
             .to(
               ".hero-astronaut-layer",
               {
-                scale: 1.26,
-                yPercent: -10,
-                xPercent: -3,
-                rotate: 2.5,
+                scale: 1.16,
+                yPercent: -8,
+                xPercent: -2,
+                rotate: 2,
                 ease: "none",
               },
               0
             )
             .to(
               ".hero-satellite-layer",
-              { xPercent: 18, yPercent: -14, scale: 0.88, ease: "none" },
+              { xPercent: 14, yPercent: -10, scale: 0.9, ease: "none" },
               0
             )
             .to(
               ".hero-orbital-trail",
-              { scale: 1.08, opacity: 0.3, ease: "none" },
+              { scale: 1.05, opacity: 0.3, ease: "none" },
               0
             );
         }
 
-        // Pinned 5-Stage Space Exploration Sequence in 01 / About
         const aboutSection = document.querySelector<HTMLElement>(
           ".about-mission-section"
         );
@@ -233,19 +223,17 @@ export function SmoothScrollManager() {
           const orbitActive = aboutSection.querySelector<SVGPathElement>(
             ".about-orbit-track-active"
           );
-          let orbitLength = 1200;
           if (orbitActive && typeof orbitActive.getTotalLength === "function") {
-            orbitLength = Math.max(100, orbitActive.getTotalLength());
+            const orbitLength = Math.max(100, orbitActive.getTotalLength());
             gsap.set(orbitActive, {
               strokeDasharray: orbitLength,
               strokeDashoffset: orbitLength * 0.86,
             });
           }
 
-          // Earth entry scale 0.7 -> 1.0 prior to pinning under header
           gsap.fromTo(
             ".about-earth-scale-wrap",
-            { scale: 0.7 },
+            { scale: 0.78 },
             {
               scale: 1,
               ease: "none",
@@ -253,7 +241,7 @@ export function SmoothScrollManager() {
                 trigger: aboutSection,
                 start: "top 95%",
                 end: "top 80px",
-                scrub: 0.85,
+                scrub: 0.45,
               },
             }
           );
@@ -263,19 +251,14 @@ export function SmoothScrollManager() {
             scrollTrigger: {
               trigger: aboutPin,
               start: "top 80px",
-              end: "+=235%",
+              end: "+=175%",
               pin: true,
-              scrub: 0.9,
+              pinSpacing: true,
+              scrub: 0.55,
               anticipatePin: 1,
-              snap: {
-                snapTo: [0, 0.2, 0.4, 0.6, 0.8, 0.96],
-                duration: { min: 0.2, max: 0.45 },
-                delay: 0.08,
-                ease: "power2.out",
-              },
               onUpdate: (self) => {
                 const p = self.progress;
-                aboutSection.dataset.missionProgress = p.toFixed(4);
+                setAboutMissionProgress(p);
 
                 const stageIdx =
                   p < 0.19
@@ -314,7 +297,7 @@ export function SmoothScrollManager() {
           missionTl
             .to(
               ".about-astronaut-wrap",
-              { y: -16, x: 10, ease: "none", duration: 0.85 },
+              { y: -14, x: 8, ease: "none", duration: 0.85 },
               0
             )
             .fromTo(
@@ -331,7 +314,7 @@ export function SmoothScrollManager() {
             )
             .to(
               ".about-earth-stage",
-              { scale: 0.86, y: -6, ease: "power2.out", duration: 0.12 },
+              { scale: 0.88, y: -6, ease: "power2.out", duration: 0.12 },
               0.88
             );
         }
@@ -344,25 +327,14 @@ export function SmoothScrollManager() {
         );
         if (heroSection) {
           gsap.to(".hero-earth-layer", {
-            scale: 1.12,
-            yPercent: 6,
+            scale: 1.08,
+            yPercent: 4,
             ease: "none",
             scrollTrigger: {
               trigger: heroSection,
               start: "top top",
               end: "bottom top",
-              scrub: 0.85,
-            },
-          });
-          gsap.to(".hero-astronaut-layer", {
-            scale: 1.14,
-            yPercent: -6,
-            ease: "none",
-            scrollTrigger: {
-              trigger: heroSection,
-              start: "top top",
-              end: "bottom top",
-              scrub: 0.85,
+              scrub: 0.45,
             },
           });
         }
@@ -371,21 +343,6 @@ export function SmoothScrollManager() {
           ".about-mission-section"
         );
         if (aboutSection) {
-          gsap.fromTo(
-            ".about-earth-scale-wrap",
-            { scale: 0.76 },
-            {
-              scale: 1,
-              ease: "none",
-              scrollTrigger: {
-                trigger: ".about-earth-stage",
-                start: "top 92%",
-                end: "center center",
-                scrub: 0.85,
-              },
-            }
-          );
-
           const mobileStations = gsap.utils.toArray<HTMLElement>(
             ".about-mission-section .mission-station-node"
           );
@@ -414,7 +371,6 @@ export function SmoothScrollManager() {
       });
 
       gsapCtx.add(() => {
-        // Masked headline character reveal + ambient station float inside 01 / About
         const aboutHeadline = document.querySelector<HTMLElement>(
           ".about-mission-headline"
         );
@@ -422,8 +378,8 @@ export function SmoothScrollManager() {
           gsap.from(".about-mission-headline .about-char", {
             yPercent: 112,
             opacity: 0,
-            duration: 0.62,
-            stagger: 0.016,
+            duration: 0.56,
+            stagger: 0.048,
             ease: "power3.out",
             clearProps: "transform,opacity",
             scrollTrigger: {
@@ -441,10 +397,10 @@ export function SmoothScrollManager() {
           gsap.from(
             ".about-briefing-copy .about-telemetry-bar, .about-briefing-copy .about-lead-copy, .about-briefing-copy .about-sub-copy",
             {
-              y: 20,
+              y: 18,
               opacity: 0,
-              duration: 0.68,
-              stagger: 0.09,
+              duration: 0.6,
+              stagger: 0.08,
               ease: "power3.out",
               clearProps: "transform,opacity",
               scrollTrigger: {
@@ -456,7 +412,6 @@ export function SmoothScrollManager() {
           );
         }
 
-        // Continuous space float on astronaut & orbital planets, paused when off-screen
         const aboutFloatTweens: gsap.core.Tween[] = [];
         const astronautImg = document.querySelector<HTMLElement>(
           ".about-astronaut-img"
@@ -464,8 +419,8 @@ export function SmoothScrollManager() {
         if (astronautImg) {
           aboutFloatTweens.push(
             gsap.to(astronautImg, {
-              y: -11,
-              rotation: 1.8,
+              y: -10,
+              rotation: 1.5,
               duration: 4.2,
               repeat: -1,
               yoyo: true,
@@ -474,23 +429,6 @@ export function SmoothScrollManager() {
             })
           );
         }
-
-        const stationOrbs = gsap.utils.toArray<HTMLElement>(
-          ".about-mission-section .mission-station-orb-wrap"
-        );
-        stationOrbs.forEach((orb, idx) => {
-          aboutFloatTweens.push(
-            gsap.to(orb, {
-              y: idx % 2 === 0 ? -7 : -9,
-              duration: 3.1 + idx * 0.35,
-              delay: idx * 0.25,
-              repeat: -1,
-              yoyo: true,
-              ease: "sine.inOut",
-              paused: true,
-            })
-          );
-        });
 
         const aboutTriggerEl = document.querySelector<HTMLElement>(
           ".about-mission-section"
@@ -516,10 +454,10 @@ export function SmoothScrollManager() {
 
       locomotive = new LocomotiveScroll({
         lenisOptions: {
-          lerp: 0.068,
+          lerp: 0.135,
           smoothWheel: true,
-          wheelMultiplier: 0.92,
-          touchMultiplier: 1.15,
+          wheelMultiplier: 1.0,
+          touchMultiplier: 1.0,
         },
         scrollCallback: () => {
           ScrollTrigger.update();
@@ -540,24 +478,24 @@ export function SmoothScrollManager() {
 
       syncScrollLock();
 
-      bodyObserver = new MutationObserver(syncScrollLock);
-      bodyObserver.observe(document.body, {
+      bodyClassObserver = new MutationObserver(syncScrollLock);
+      bodyClassObserver.observe(document.body, {
         attributes: true,
         attributeFilter: ["class"],
       });
 
-      htmlObserver = new MutationObserver(syncScrollLock);
-      htmlObserver.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["class"],
-      });
-
+      let lastObservedHeight = document.body.scrollHeight;
       contentResizeObserver = new ResizeObserver(() => {
+        const currentHeight = document.body.scrollHeight;
+        if (Math.abs(currentHeight - lastObservedHeight) < 36) return;
+        lastObservedHeight = currentHeight;
         window.clearTimeout(resizeDebounce);
         resizeDebounce = window.setTimeout(() => {
-          locomotive?.resize();
-          ScrollTrigger.refresh();
-        }, 120);
+          if (!isDisposed) {
+            locomotive?.resize();
+            ScrollTrigger.refresh();
+          }
+        }, 280);
       });
       contentResizeObserver.observe(document.body);
 
@@ -569,25 +507,44 @@ export function SmoothScrollManager() {
           window.setTimeout(() => {
             locomotive?.scrollTo(hashTarget, {
               offset: -80,
-              duration: 1.25,
+              duration: 1.0,
               easing: LIQUID_EASE,
             });
-          }, 120);
+          }, 100);
         }
       }
     }
 
+    // Priority 10 ensures Hero & About pin spacers mount BEFORE lower section triggers
+    const cancelIntroWait = onIntroReady(() => {
+      if (isDisposed) return;
+      setupScrollJourney();
+      void initLocomotive();
+
+      // Defer one clean refresh after downstream section triggers + webfonts settle
+      window.requestAnimationFrame(() => {
+        if (isDisposed) return;
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
+      });
+      void document.fonts?.ready.then(() => {
+        if (!isDisposed) {
+          ScrollTrigger.sort();
+          ScrollTrigger.refresh();
+        }
+      });
+    }, 10);
+
     document.addEventListener("click", handleAnchorClick);
     window.addEventListener("skyvex:mission-jump", handleMissionJump);
-    void initLocomotive();
 
     return () => {
       isDisposed = true;
+      cancelIntroWait();
       window.clearTimeout(resizeDebounce);
       document.removeEventListener("click", handleAnchorClick);
       window.removeEventListener("skyvex:mission-jump", handleMissionJump);
-      bodyObserver?.disconnect();
-      htmlObserver?.disconnect();
+      bodyClassObserver?.disconnect();
       contentResizeObserver?.disconnect();
       scrollMm?.revert();
       gsapCtx.revert();

@@ -5,6 +5,7 @@
 .faq-open-section {
   position: relative;
   overflow-x: clip;
+  contain: layout style;
   background:
     radial-gradient(circle at 18% 24%, rgba(47, 123, 255, 0.06), transparent 44%),
     #ffffff;
@@ -16,10 +17,9 @@
   z-index: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(56, 80, 131, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 80, 131, 0.06) 1px, transparent 1px);
+    linear-gradient(rgba(56, 80, 131, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 80, 131, 0.035) 1px, transparent 1px);
   background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse at 72% 45%, #000 0%, transparent 78%);
 }
 
 .faq-section-container {

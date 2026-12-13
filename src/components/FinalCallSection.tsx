@@ -8,6 +8,8 @@ import { SpaceStarfield } from "@/components/SpaceStarfield";
 import { DecryptedText } from "@/components/crew/DecryptedText";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { SKYVEX_DATA } from "@/data/event";
+import { useScrollMarquee } from "@/lib/useScrollMarquee";
+import { onIntroReady, prefersReducedMotion } from "@/lib/viewportSignals";
 
 const FINAL_HEADLINE_LINES = [
   { text: "Bring a problem" },
@@ -94,10 +96,12 @@ export function FinalCallSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const marqueeTrackRef = useRef<HTMLDivElement>(null);
 
+  useScrollMarquee(sectionRef, marqueeTrackRef, 30);
+
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       section
         .querySelector(".crew-word-wrap--accent")
         ?.classList.add("is-lit");
@@ -106,107 +110,81 @@ export function FinalCallSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      const deepSpace = section.querySelector<HTMLElement>(".deep-space-window");
-      if (deepSpace) {
-        const launchTl = gsap.timeline({
-          scrollTrigger: {
-            trigger: deepSpace,
-            start: "top 90%",
-            end: "bottom 20%",
-            scrub: 0.95,
-            refreshPriority: -11,
-            invalidateOnRefresh: true,
-          },
-        });
-        launchTl
-          .fromTo(
-            ".final-rocket-group",
-            { y: 54 },
-            { y: -38, ease: "none" },
-            0
-          )
-          .fromTo(
-            ".final-rocket-exhaust",
-            { scaleY: 0.45, transformOrigin: "50% 0%" },
-            { scaleY: 1.4, ease: "none" },
-            0
-          );
-      }
+    let ctx: gsap.Context | null = null;
+    const cancelIntro = onIntroReady(() => {
+      ctx = gsap.context(() => {
+        const deepSpace = section.querySelector<HTMLElement>(
+          ".deep-space-window"
+        );
+        if (deepSpace) {
+          const launchTl = gsap.timeline({
+            scrollTrigger: {
+              trigger: deepSpace,
+              start: "top 90%",
+              end: "bottom 20%",
+              scrub: 0.95,
+              refreshPriority: -11,
+              invalidateOnRefresh: true,
+            },
+          });
+          launchTl
+            .fromTo(
+              ".final-rocket-group",
+              { y: 54 },
+              { y: -38, ease: "none" },
+              0
+            )
+            .fromTo(
+              ".final-rocket-exhaust",
+              { scaleY: 0.45, transformOrigin: "50% 0%" },
+              { scaleY: 1.4, ease: "none" },
+              0
+            );
+        }
 
-      const headline = section.querySelector<HTMLElement>(".final-headline");
-      if (headline) {
-        gsap.from(headline.querySelectorAll(".crew-char"), {
-          yPercent: 112,
+        const headline = section.querySelector<HTMLElement>(".final-headline");
+        if (headline) {
+          gsap.from(headline.querySelectorAll(".crew-char"), {
+            yPercent: 112,
+            opacity: 0,
+            duration: 0.56,
+            stagger: 0.048,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: headline,
+              start: "top 88%",
+              once: true,
+              refreshPriority: -11,
+              onEnter: () => {
+                headline
+                  .querySelector(".crew-word-wrap--accent")
+                  ?.classList.add("is-lit");
+              },
+            },
+          });
+        }
+
+        gsap.from(".final-reveal-item", {
+          y: 22,
           opacity: 0,
           duration: 0.65,
-          stagger: 0.015,
+          stagger: 0.08,
           ease: "power3.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
-            trigger: headline,
+            trigger: ".final-call-cta",
             start: "top 88%",
             once: true,
             refreshPriority: -11,
-            invalidateOnRefresh: true,
-            onEnter: () => {
-              headline
-                .querySelector(".crew-word-wrap--accent")
-                ?.classList.add("is-lit");
-            },
           },
         });
-      }
-
-      gsap.from(".final-reveal-item", {
-        y: 22,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.08,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: ".final-call-cta",
-          start: "top 88%",
-          once: true,
-          refreshPriority: -11,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      const marqueeEl = marqueeTrackRef.current;
-      if (marqueeEl) {
-        const marqueeTween = gsap.to(marqueeEl, {
-          xPercent: -50,
-          duration: 30,
-          ease: "none",
-          repeat: -1,
-        });
-
-        ScrollTrigger.create({
-          trigger: section,
-          start: "top bottom",
-          end: "bottom top",
-          refreshPriority: -11,
-          onUpdate: (self) => {
-            const vel = Math.abs(self.getVelocity());
-            const boost = Math.min(3.5, 1 + vel / 750);
-            gsap.to(marqueeTween, {
-              timeScale: boost,
-              duration: 0.35,
-              overwrite: true,
-            });
-          },
-          onLeave: () => marqueeTween.pause(),
-          onLeaveBack: () => marqueeTween.pause(),
-          onEnter: () => marqueeTween.resume(),
-          onEnterBack: () => marqueeTween.resume(),
-        });
-      }
-    }, section);
+      }, section);
+    });
 
     return () => {
-      ctx.revert();
+      cancelIntro();
+      ctx?.revert();
     };
   }, []);
 

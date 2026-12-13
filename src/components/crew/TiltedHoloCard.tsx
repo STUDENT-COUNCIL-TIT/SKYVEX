@@ -1,12 +1,7 @@
 "use client";
 
-import {
-  motion,
-  useMotionValue,
-  useSpring,
-  useTransform,
-} from "framer-motion";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { prefersReducedMotion } from "@/lib/viewportSignals";
 
 interface TiltedHoloCardProps {
   children: ReactNode;
@@ -38,70 +33,88 @@ export function TiltedHoloCard({
   ariaLabel,
 }: TiltedHoloCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  const mouseX = useMotionValue(0.5);
-  const mouseY = useMotionValue(0.5);
-
-  const rotateXRaw = useTransform(mouseY, [0, 1], [maxTilt, -maxTilt]);
-  const rotateYRaw = useTransform(mouseX, [0, 1], [-maxTilt, maxTilt]);
-
-  const rotateX = useSpring(rotateXRaw, { stiffness: 240, damping: 24, mass: 0.5 });
-  const rotateY = useSpring(rotateYRaw, { stiffness: 240, damping: 24, mass: 0.5 });
-  const scale = useSpring(1, { stiffness: 280, damping: 26 });
+  const rectRef = useRef<DOMRect | null>(null);
+  const rafRef = useRef<number>(0);
+  const pendingCoordsRef = useRef({ nx: 0.5, ny: 0.5 });
 
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    return () => {
+      if (rafRef.current) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
   }, []);
+
+  const applyTilt = useCallback(() => {
+    rafRef.current = 0;
+    const el = cardRef.current;
+    if (!el) return;
+    const { nx, ny } = pendingCoordsRef.current;
+    const rx = ((0.5 - ny) * 2 * maxTilt).toFixed(2);
+    const ry = ((nx - 0.5) * 2 * maxTilt).toFixed(2);
+    el.style.setProperty("--holo-rx", `${rx}deg`);
+    el.style.setProperty("--holo-ry", `${ry}deg`);
+    el.style.setProperty("--spot-x", `${(nx * 100).toFixed(1)}%`);
+    el.style.setProperty("--spot-y", `${(ny * 100).toFixed(1)}%`);
+  }, [maxTilt]);
 
   const handlePointerMove = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (reducedMotion || event.pointerType === "touch") return;
+      if (event.pointerType === "touch" || prefersReducedMotion()) return;
       const el = cardRef.current;
       if (!el) return;
-      const rect = el.getBoundingClientRect();
+
+      const rect = rectRef.current ?? el.getBoundingClientRect();
+      rectRef.current = rect;
       if (rect.width <= 0 || rect.height <= 0) return;
 
       const nx = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
       const ny = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+      pendingCoordsRef.current = { nx, ny };
 
-      mouseX.set(nx);
-      mouseY.set(ny);
-      el.style.setProperty("--spot-x", `${(nx * 100).toFixed(1)}%`);
-      el.style.setProperty("--spot-y", `${(ny * 100).toFixed(1)}%`);
+      if (!rafRef.current) {
+        rafRef.current = window.requestAnimationFrame(applyTilt);
+      }
     },
-    [mouseX, mouseY, reducedMotion]
+    [applyTilt]
   );
 
-  const handleEnter = useCallback(() => {
-    if (!reducedMotion) {
-      scale.set(1.022);
-    }
-    onMouseEnter?.();
-  }, [onMouseEnter, reducedMotion, scale]);
+  const handleEnter = useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      const el = cardRef.current;
+      if (el && !prefersReducedMotion()) {
+        rectRef.current = el.getBoundingClientRect();
+        el.classList.add("is-tilting");
+        el.style.setProperty("--holo-scale", "1.022");
+      }
+      void event;
+      onMouseEnter?.();
+    },
+    [onMouseEnter]
+  );
 
   const handleLeave = useCallback(() => {
-    mouseX.set(0.5);
-    mouseY.set(0.5);
-    scale.set(1);
+    rectRef.current = null;
+    if (rafRef.current) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
+    const el = cardRef.current;
+    if (el) {
+      el.classList.remove("is-tilting");
+      el.style.setProperty("--holo-rx", "0deg");
+      el.style.setProperty("--holo-ry", "0deg");
+      el.style.setProperty("--holo-scale", "1");
+    }
     onMouseLeave?.();
-  }, [mouseX, mouseY, onMouseLeave, scale]);
+  }, [onMouseLeave]);
 
   const style = {
     "--holo-accent": accent,
-    rotateX: reducedMotion ? 0 : rotateX,
-    rotateY: reducedMotion ? 0 : rotateY,
-    scale: reducedMotion ? 1 : scale,
-    transformPerspective: 960,
-    transformStyle: "preserve-3d" as const,
   } as React.CSSProperties;
 
   return (
-    <motion.div
+    <div
       ref={cardRef}
       role={asButton ? "button" : undefined}
       tabIndex={asButton ? 0 : undefined}
@@ -134,6 +147,6 @@ export function TiltedHoloCard({
         <i />
       </span>
       <div className="tilted-holo-content">{children}</div>
-    </motion.div>
+    </div>
   );
 }
