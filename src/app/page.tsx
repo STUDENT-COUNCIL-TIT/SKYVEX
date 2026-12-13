@@ -8,7 +8,6 @@ import { LandingSiteSection } from "@/components/LandingSiteSection";
 import { LaunchWindowSection } from "@/components/LaunchWindowSection";
 import { LunarPayloadSection } from "@/components/LunarPayloadSection";
 import { MissionControlSection } from "@/components/MissionControlSection";
-import { OpenChannelSection } from "@/components/OpenChannelSection";
 import { OpeningIntro } from "@/components/OpeningIntro";
 import { OrbitalTracksSection } from "@/components/OrbitalTracksSection";
 import { PartnerShowcase } from "@/components/PartnerShowcase";
@@ -16,7 +15,6 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SKYVEX_DATA } from "@/data/event";
 import { SKYVEX_PARTNERS } from "@/data/partners";
-import "@/styles/faq.css";
 import "@/styles/final-call.css";
 import "@/styles/flight.css";
 import "@/styles/launch.css";
@@ -107,9 +105,6 @@ export default function HomePage() {
 
         {/* 10 / Landing Site — Venue (Light Section) */}
         <LandingSiteSection />
-
-        {/* 11 / Open Channel — FAQ (White Section) */}
-        <OpenChannelSection />
 
         {/* Final Call */}
         <FinalCallSection />

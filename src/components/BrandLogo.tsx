@@ -6,22 +6,33 @@ interface BrandLogoProps {
 }
 
 export function BrandLogo({ href = "/", showMark = false }: BrandLogoProps) {
+  const titBadge = (
+    <span className="brand-tit-badge" aria-hidden="true">
+      <img
+        src="/assets/tit-group-logo.webp"
+        alt=""
+        width={68}
+        height={24}
+        decoding="async"
+      />
+    </span>
+  );
+
   const content = showMark ? (
     <>
-      <span className="brand-mark" aria-hidden="true">
-        <i></i>
-        <i></i>
-        <i></i>
-      </span>
-      <span>
+      {titBadge}
+      <span className="brand-wordmark">
         <strong>SKYVEX &rsquo;26</strong>
         <small>National Hackathon</small>
       </span>
     </>
   ) : (
     <>
-      <strong>SKYVEX &rsquo;26</strong>
-      <small>National Hackathon</small>
+      {titBadge}
+      <span className="brand-wordmark">
+        <strong>SKYVEX &rsquo;26</strong>
+        <small>National Hackathon</small>
+      </span>
     </>
   );
 
@@ -29,14 +40,14 @@ export function BrandLogo({ href = "/", showMark = false }: BrandLogoProps) {
 
   if (href.startsWith("#")) {
     return (
-      <a className={className} href={href}>
+      <a className={className} href={href} aria-label="SKYVEX '26 — Technocrats Institute of Technology">
         {content}
       </a>
     );
   }
 
   return (
-    <Link className={className} href={href}>
+    <Link className={className} href={href} aria-label="SKYVEX '26 — Technocrats Institute of Technology">
       {content}
     </Link>
   );

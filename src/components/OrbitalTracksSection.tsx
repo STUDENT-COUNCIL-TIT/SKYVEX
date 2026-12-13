@@ -3,6 +3,7 @@
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { OrbitalPlanet } from "@/components/OrbitalPlanet";
 import { RegistrationButton } from "@/components/RegistrationButton";
@@ -11,10 +12,8 @@ import { DecryptedText } from "@/components/crew/DecryptedText";
 import { SplitDisplayLines } from "@/components/crew/SplitDisplayLines";
 import { TiltedHoloCard } from "@/components/crew/TiltedHoloCard";
 import { OrbitalTracksCanvas } from "@/components/tracks/OrbitalTracksCanvas";
-import { SKYVEX_DATA } from "@/data/event";
 import {
   ORBITAL_TRACKS,
-  RECOGNITION_DESCRIPTIONS,
   TRACKS_MARQUEE_ITEMS,
   type OrbitalTrackSpec,
 } from "@/data/orbitalTracks";
@@ -195,20 +194,6 @@ export function OrbitalTracksSection() {
           scrollTrigger: {
             trigger: "#theme-grid",
             start: "top 86%",
-            once: true,
-            refreshPriority: -2,
-          },
-        });
-
-        gsap.from(".tracks-recognitions-shell", {
-          y: 26,
-          opacity: 0,
-          duration: 0.7,
-          ease: "power3.out",
-          clearProps: "transform,opacity",
-          scrollTrigger: {
-            trigger: ".tracks-recognitions-shell",
-            start: "top 88%",
             once: true,
             refreshPriority: -2,
           },
@@ -492,52 +477,18 @@ export function OrbitalTracksSection() {
           </div>
         </LayoutGroup>
 
-        <div className="tracks-recognitions-shell">
-          <div className="recognitions-panel recognitions-panel--holo">
-            <div className="recognitions-header">
-              <div>
-                <p className="section-kicker">MISSION DISTINCTIONS</p>
-                <h3>Special recognitions</h3>
-              </div>
-              <span className="recognitions-meta-tag">
-                VALUES &amp; CHALLENGES TO BE CONFIRMED
-              </span>
-            </div>
-
-            <div id="recognition-list" className="recognitions-cards-grid">
-              {SKYVEX_DATA.specialRecognitions.map((item, idx) => {
-                const accent =
-                  idx === 0 ? "#ff8a3d" : idx === 1 ? "#2f7bff" : "#8b6eff";
-                return (
-                  <TiltedHoloCard
-                    key={item}
-                    accent={accent}
-                    maxTilt={6}
-                    className="recognition-holo-card"
-                  >
-                    <span
-                      className="recognition-code"
-                      style={{ color: accent }}
-                    >
-                      {`AWARD // 0${idx + 1}`}
-                    </span>
-                    <strong>{item}</strong>
-                    <p>{RECOGNITION_DESCRIPTIONS[item] ?? ""}</p>
-                  </TiltedHoloCard>
-                );
-              })}
-            </div>
-
-            <div className="recognitions-footer-notes">
-              <p className="recognitions-note">
-                Bring your own idea within one of these five tracks. The
-                complete problem statement catalogue is coming soon.
-              </p>
-              <p className="recognitions-micro">
-                Cash values and sponsor challenge tracks to be confirmed.
-              </p>
-            </div>
-          </div>
+        <div className="tracks-recognitions-cta">
+          <p className="recognitions-note">
+            Have an idea in one of these five tracks? Explore special awards,
+            rules, and eligibility criteria in the mission handbook.
+          </p>
+          <Link
+            className="btn-secondary"
+            href="/guidelines#recognitions"
+            data-magnetic="true"
+          >
+            Mission Distinctions &amp; Guidelines &#8599;
+          </Link>
         </div>
 
         <div

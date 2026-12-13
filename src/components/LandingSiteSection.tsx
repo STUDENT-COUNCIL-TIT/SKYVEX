@@ -53,6 +53,18 @@ const VENUE_MARQUEE_ITEMS = [
   "MEALS & MIDNIGHT SNACKS INCLUDED",
 ] as const;
 
+const TIT_ADDRESS =
+  "Anand Nagar, P.B. No. 24, Post Piplani, Opp. Hathaikheda Dam, BHEL, Bhopal, Madhya Pradesh — 462021";
+
+const TIT_DIRECTIONS_URL =
+  "https://www.google.com/maps/dir/?api=1&destination=Technocrats+Institute+of+Technology,+Anand+Nagar,+Bhopal,+Madhya+Pradesh+462021";
+
+const TIT_MAPS_SEARCH_URL =
+  "https://www.google.com/maps/search/?api=1&query=Technocrats+Institute+of+Technology,+Anand+Nagar,+Bhopal,+Madhya+Pradesh+462021";
+
+const TIT_MAPS_EMBED_URL =
+  "https://www.google.com/maps?q=Technocrats+Institute+of+Technology,+Anand+Nagar,+Bhopal,+Madhya+Pradesh+462021&z=16&output=embed";
+
 export function LandingSiteSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const marqueeTrackRef = useRef<HTMLDivElement>(null);
@@ -153,7 +165,7 @@ export function LandingSiteSection() {
           <div className="venue-status-pill">
             <span className="venue-status-dot" aria-hidden="true" />
             <DecryptedText
-              text="COORDINATES // 23.2599° N · 77.4126° E"
+              text="LOCATION // ANAND NAGAR, BHOPAL 462021"
               speedMs={24}
             />
           </div>
@@ -172,36 +184,77 @@ export function LandingSiteSection() {
           </h2>
         </div>
 
-        <div className="venue-split">
+        <div className="venue-showcase-grid">
           <VenueCarousel />
 
-          <div className="venue-right">
-            <h3>{SKYVEX_DATA.venue}</h3>
-            <p className="venue-organizer">
-              Organizing body: <b>{SKYVEX_DATA.organizer}</b>
-            </p>
-
-            <div className="facility-grid">
-              {VENUE_FACILITIES.map((item) => (
-                <div key={item.title} className="venue-facility-slot">
-                  <TiltedHoloCard
-                    accent={item.accent}
-                    maxTilt={6}
-                    className="facility-card facility-card--light"
-                  >
-                    <span
-                      className="facility-code"
-                      style={{ color: item.accent }}
-                    >
-                      {item.code}
-                    </span>
-                    <h4>{item.title}</h4>
-                    <p>{item.desc}</p>
-                  </TiltedHoloCard>
-                </div>
-              ))}
+          <TiltedHoloCard
+            accent="#2f7bff"
+            maxTilt={4}
+            className="venue-location-card"
+          >
+            <div className="venue-location-header">
+              <span className="facility-code" style={{ color: "#2f7bff" }}>
+                OFFICIAL CAMPUS COORDINATES
+              </span>
+              <h3>{SKYVEX_DATA.venue}</h3>
+              <p className="venue-address">{TIT_ADDRESS}</p>
+              <p className="venue-organizer">
+                Organizing body: <b>{SKYVEX_DATA.organizer}</b>
+              </p>
             </div>
-          </div>
+
+            <div className="venue-real-map-frame">
+              <iframe
+                src={TIT_MAPS_EMBED_URL}
+                title="Technocrats Institute of Technology, Anand Nagar, Bhopal — Campus Location"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+            </div>
+
+            <div className="venue-location-actions">
+              <a
+                className="btn-primary venue-directions-btn"
+                href={TIT_DIRECTIONS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-magnetic="true"
+              >
+                Get Directions <span aria-hidden="true">&#8599;</span>
+              </a>
+              <a
+                className="venue-map-secondary"
+                href={TIT_MAPS_SEARCH_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-magnetic="true"
+              >
+                Open in Google Maps <span aria-hidden="true">&#8599;</span>
+              </a>
+            </div>
+          </TiltedHoloCard>
+        </div>
+
+        <div className="facility-grid venue-facilities-four">
+          {VENUE_FACILITIES.map((item) => (
+            <div key={item.title} className="venue-facility-slot">
+              <TiltedHoloCard
+                accent={item.accent}
+                maxTilt={6}
+                className="facility-card facility-card--light"
+              >
+                <span
+                  className="facility-code"
+                  style={{ color: item.accent }}
+                >
+                  {item.code}
+                </span>
+                <h4>{item.title}</h4>
+                <p>{item.desc}</p>
+              </TiltedHoloCard>
+            </div>
+          ))}
         </div>
 
         <div className="coordinators-bar venue-coordinators-holo">

@@ -329,6 +329,114 @@
   font-weight: 600;
 }
 
+/* Clean Handbook Portal + Dedicated /guidelines Page */
+.protocol-handbook-portal.tilted-holo-card {
+  width: 100%;
+  border-radius: 26px;
+  background: linear-gradient(
+    135deg,
+    rgba(18, 25, 69, 0.9),
+    rgba(11, 16, 48, 0.94)
+  );
+  border: 1px solid rgba(47, 123, 255, 0.34);
+}
+
+.protocol-handbook-portal .tilted-holo-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
+  padding: 28px;
+}
+
+.protocol-portal-copy {
+  flex: 1 1 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.protocol-portal-copy h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--color-paper);
+}
+
+.protocol-portal-copy p {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  line-height: 22px;
+  color: var(--color-mist);
+  max-width: 660px;
+}
+
+.protocol-portal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.guidelines-lead {
+  max-width: 720px;
+}
+
+.guidelines-quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.guidelines-quick-pills a {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(49, 61, 116, 0.72);
+  background: rgba(11, 16, 48, 0.85);
+  color: var(--color-mist);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.guidelines-quick-pills a:hover,
+.guidelines-quick-pills a:focus-visible {
+  border-color: var(--color-amber);
+  color: var(--color-paper);
+  background: rgba(255, 138, 61, 0.14);
+}
+
+.guidelines-anchor-block {
+  scroll-margin-top: 96px;
+}
+
+.guidelines-section-subhead {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.4rem, 2.3vw, 1.95rem);
+  line-height: 1.18;
+  letter-spacing: -0.03em;
+  color: var(--color-paper);
+}
+
+.guidelines-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
 /* Marquee */
 .protocol-telemetry-marquee {
   width: 100%;

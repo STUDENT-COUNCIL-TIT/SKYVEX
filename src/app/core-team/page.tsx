@@ -35,8 +35,9 @@ export default function CoreTeamPage() {
             <Link href="/#about">About</Link>
             <Link href="/judges-and-mentors">Judges &amp; Mentors</Link>
             <Link href="/#themes">Tracks</Link>
-            <Link href="/#timeline">Timeline</Link>
+            <Link href="/guidelines">Rules</Link>
             <Link href="/partners">Partners</Link>
+            <Link href="/faq">FAQ</Link>
           </nav>
 
           <div className="header-actions" data-registration-slot>
