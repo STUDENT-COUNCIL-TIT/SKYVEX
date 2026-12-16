@@ -3604,15 +3604,21 @@ section[id] {
   fill: var(--color-amber);
 }
 
+.footer-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+
 .core-team-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 12px;
   font-family: var(--font-body);
   font-weight: 600;
-  font-size: 14px;
-  line-height: 21px;
+  font-size: 13.5px;
+  line-height: 20px;
   color: var(--color-paper);
   text-decoration: none;
 }

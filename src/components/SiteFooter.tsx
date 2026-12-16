@@ -116,9 +116,23 @@ export function SiteFooter({ brandHref = "#top" }: SiteFooterProps) {
                 </svg>
               </a>
             </div>
-            <Link className="core-team-link" href="/core-team" data-magnetic="true">
-              Core team <span aria-hidden="true">&#8599;</span>
-            </Link>
+            <nav className="footer-quick-links" aria-label="Mission handbook links">
+              <Link className="core-team-link" href="/core-team" data-magnetic="true">
+                Core team <span aria-hidden="true">&#8599;</span>
+              </Link>
+              <Link className="core-team-link" href="/guidelines" data-magnetic="true">
+                Rules &amp; Eligibility <span aria-hidden="true">&#8599;</span>
+              </Link>
+              <Link className="core-team-link" href="/faq" data-magnetic="true">
+                FAQ <span aria-hidden="true">&#8599;</span>
+              </Link>
+              <Link className="core-team-link" href="/judges-and-mentors" data-magnetic="true">
+                Judges &amp; Mentors <span aria-hidden="true">&#8599;</span>
+              </Link>
+              <Link className="core-team-link" href="/partners" data-magnetic="true">
+                Partners <span aria-hidden="true">&#8599;</span>
+              </Link>
+            </nav>
           </div>
         </div>
 

@@ -1,10 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
-import { BrandLogo } from "@/components/BrandLogo";
 import { JudgesMentorsExperience } from "@/components/JudgesMentorsExperience";
-import { RegistrationButton } from "@/components/RegistrationButton";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SubpageHeader } from "@/components/SubpageHeader";
 import "@/styles/people.css";
+
+const JUDGES_NAV = [
+  { href: "/#about", label: "About" },
+  { href: "/#themes", label: "Tracks" },
+  { href: "#judges-panel", label: "Judges" },
+  { href: "#mentors-panel", label: "Mentors" },
+  { href: "/guidelines", label: "Rules" },
+  { href: "/faq", label: "FAQ" },
+  { href: "/core-team", label: "Core Team" },
+] as const;
 
 export const metadata: Metadata = {
   title: "Judges & Mentors — SKYVEX '26",
@@ -23,35 +31,12 @@ export default function JudgesAndMentorsPage() {
         Skip to content
       </a>
 
-      <header className="site-header people-directory-header">
-        <div className="site-header-inner">
-          <div className="brand-divider-wrap">
-            <BrandLogo href="/" />
-            <span className="header-vertical-rule" aria-hidden="true" />
-          </div>
-
-          <nav className="main-nav" aria-label="Crew manifest navigation">
-            <Link href="/#about">About</Link>
-            <Link href="/#themes">Tracks</Link>
-            <a href="#judges-panel">Judges</a>
-            <a href="#mentors-panel">Mentors</a>
-            <Link href="/guidelines">Rules</Link>
-            <Link href="/faq">FAQ</Link>
-            <Link href="/core-team">Core Team</Link>
-          </nav>
-
-          <div className="header-actions" data-registration-slot>
-            <Link
-              className="people-back-link"
-              href="/#judges-and-mentors"
-              data-magnetic="true"
-            >
-              &#8592; Event
-            </Link>
-            <RegistrationButton label={"REGISTER NOW \u2197"} />
-          </div>
-        </div>
-      </header>
+      <SubpageHeader
+        headerClassName="site-header people-directory-header"
+        navLabel="Crew manifest navigation"
+        links={JUDGES_NAV}
+        backHref="/#judges-and-mentors"
+      />
 
       <JudgesMentorsExperience />
 

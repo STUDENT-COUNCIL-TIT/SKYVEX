@@ -1,12 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
-import { BrandLogo } from "@/components/BrandLogo";
 import { GuidelinesExperience } from "@/components/GuidelinesExperience";
-import { RegistrationButton } from "@/components/RegistrationButton";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SubpageHeader } from "@/components/SubpageHeader";
 import "@/styles/people.css";
 import "@/styles/protocol.css";
 import "@/styles/tracks.css";
+
+const GUIDELINES_NAV = [
+  { href: "#rules", label: "Rules" },
+  { href: "#eligibility", label: "Eligibility" },
+  { href: "#entry-pathway", label: "Entry Pathway" },
+  { href: "#recognitions", label: "Awards" },
+  { href: "/faq", label: "FAQ" },
+  { href: "/core-team", label: "Core Team" },
+] as const;
 
 export const metadata: Metadata = {
   title: "Rules, Eligibility & Recognitions — SKYVEX '26",
@@ -25,30 +32,7 @@ export default function GuidelinesPage() {
         Skip to content
       </a>
 
-      <header className="site-header">
-        <div className="site-header-inner">
-          <div className="brand-divider-wrap">
-            <BrandLogo href="/" />
-            <span className="header-vertical-rule" aria-hidden="true" />
-          </div>
-
-          <nav className="main-nav" aria-label="Guidelines navigation">
-            <a href="#rules">Rules</a>
-            <a href="#eligibility">Eligibility</a>
-            <a href="#entry-pathway">Entry Pathway</a>
-            <a href="#recognitions">Awards</a>
-            <Link href="/faq">FAQ</Link>
-            <Link href="/core-team">Core Team</Link>
-          </nav>
-
-          <div className="header-actions" data-registration-slot>
-            <Link className="people-back-link" href="/" data-magnetic="true">
-              &#8592; Event
-            </Link>
-            <RegistrationButton label={"REGISTER NOW \u2197"} />
-          </div>
-        </div>
-      </header>
+      <SubpageHeader navLabel="Guidelines navigation" links={GUIDELINES_NAV} />
 
       <GuidelinesExperience />
 

@@ -1,11 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
-import { BrandLogo } from "@/components/BrandLogo";
 import { PartnersDirectoryExperience } from "@/components/PartnersDirectoryExperience";
-import { RegistrationButton } from "@/components/RegistrationButton";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SubpageHeader } from "@/components/SubpageHeader";
 import "@/styles/partners.css";
 import "@/styles/people.css";
+
+const PARTNERS_NAV = [
+  { href: "/#about", label: "About" },
+  { href: "/judges-and-mentors", label: "Judges & Mentors" },
+  { href: "/#themes", label: "Tracks" },
+  { href: "/guidelines", label: "Rules" },
+  { href: "/faq", label: "FAQ" },
+  { href: "/core-team", label: "Core Team" },
+] as const;
 
 export const metadata: Metadata = {
   title: "Partners & Sponsors — SKYVEX '26",
@@ -24,34 +31,12 @@ export default function PartnersPage() {
         Skip to content
       </a>
 
-      <header className="site-header partners-header">
-        <div className="site-header-inner">
-          <div className="brand-divider-wrap">
-            <BrandLogo href="/" />
-            <span className="header-vertical-rule" aria-hidden="true" />
-          </div>
-
-          <nav className="main-nav" aria-label="Partners navigation">
-            <Link href="/#about">About</Link>
-            <Link href="/judges-and-mentors">Judges &amp; Mentors</Link>
-            <Link href="/#themes">Tracks</Link>
-            <Link href="/guidelines">Rules</Link>
-            <Link href="/faq">FAQ</Link>
-            <Link href="/core-team">Core Team</Link>
-          </nav>
-
-          <div className="header-actions" data-registration-slot>
-            <Link
-              className="people-back-link"
-              href="/#partners-showcase"
-              data-magnetic="true"
-            >
-              &#8592; Event
-            </Link>
-            <RegistrationButton label={"REGISTER NOW \u2197"} />
-          </div>
-        </div>
-      </header>
+      <SubpageHeader
+        headerClassName="site-header partners-header"
+        navLabel="Partners navigation"
+        links={PARTNERS_NAV}
+        backHref="/#partners-showcase"
+      />
 
       <PartnersDirectoryExperience />
 
