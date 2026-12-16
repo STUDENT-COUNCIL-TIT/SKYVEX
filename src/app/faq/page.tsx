@@ -1,11 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
-import { BrandLogo } from "@/components/BrandLogo";
 import { OpenChannelSection } from "@/components/OpenChannelSection";
-import { RegistrationButton } from "@/components/RegistrationButton";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SubpageHeader } from "@/components/SubpageHeader";
 import "@/styles/faq.css";
 import "@/styles/people.css";
+
+const FAQ_NAV = [
+  { href: "/#about", label: "About" },
+  { href: "/#themes", label: "Tracks" },
+  { href: "/#timeline", label: "Timeline" },
+  { href: "/guidelines", label: "Rules & Eligibility" },
+  { href: "/partners", label: "Partners" },
+  { href: "/core-team", label: "Core Team" },
+] as const;
 
 export const metadata: Metadata = {
   title: "FAQ — SKYVEX '26",
@@ -24,30 +31,7 @@ export default function FaqPage() {
         Skip to content
       </a>
 
-      <header className="site-header">
-        <div className="site-header-inner">
-          <div className="brand-divider-wrap">
-            <BrandLogo href="/" />
-            <span className="header-vertical-rule" aria-hidden="true" />
-          </div>
-
-          <nav className="main-nav" aria-label="FAQ navigation">
-            <Link href="/#about">About</Link>
-            <Link href="/#themes">Tracks</Link>
-            <Link href="/#timeline">Timeline</Link>
-            <Link href="/guidelines">Rules &amp; Eligibility</Link>
-            <Link href="/partners">Partners</Link>
-            <Link href="/core-team">Core Team</Link>
-          </nav>
-
-          <div className="header-actions" data-registration-slot>
-            <Link className="people-back-link" href="/" data-magnetic="true">
-              &#8592; Event
-            </Link>
-            <RegistrationButton label={"REGISTER NOW \u2197"} />
-          </div>
-        </div>
-      </header>
+      <SubpageHeader navLabel="FAQ navigation" links={FAQ_NAV} />
 
       <main id="main" tabIndex={-1}>
         <OpenChannelSection />

@@ -1752,6 +1752,12 @@ body.judges-mentors-page {
   }
 }
 
+@media (max-width: 560px) {
+  .header-actions:has(.people-back-link) .btn-primary {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .crew-status-pulse,
   .crew-visor-orbit-ring,
